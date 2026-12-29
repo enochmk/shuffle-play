@@ -20,6 +20,11 @@ import * as Crypto from "expo-crypto";
 import { read, write } from "./storage";
 import { type Player, type Session, defaults, draw, randomIndex } from "./draw";
 import { quickConfig, quickRoster } from "./quick";
+import {
+  partialReshuffle,
+  reshuffleUnlocked,
+  type PartialOptions,
+} from "./partial";
 import { Theme, light, night } from "./ui";
 export const uid = () => Crypto.randomUUID();
 export function confirmAction(message: string, yes: () => void) {
@@ -170,24 +175,46 @@ function useModel() {
       try {
         let buf = new Uint32Array(128),
           index = 128;
-        const result = draw(roster, config, (n) =>
+        const pick = (n: number) =>
           randomIndex(n, () => {
             if (index === 128) {
               Crypto.getRandomValues(buf);
               index = 0;
             }
             return buf[index++];
-          }),
-        );
+          });
         lastGenerate.current = now;
         const id = uid();
         if (prev && !cur.history.some((h) => h.id === prev.id)) {
           setTemporary([prev, ...temporaryRef.current].slice(0, 50));
         }
+        if (prev?.lockedTeams?.length) {
+          // Locked teams also bind Shuffle again and shake: only the
+          // unlocked teams are redistributed, the rest stay exact.
+          save({
+            ...reshuffleUnlocked(
+              prev,
+              {
+                config,
+                preserveCaptains: !quick,
+                respectPlayerLocks: !quick,
+              },
+              pick,
+            ),
+            previousId: prev.id,
+            ...(quick ? { quick: true } : {}),
+            id,
+            date: now,
+          });
+          show(cur.prefs.motion);
+          return;
+        }
+        const result = draw(roster, config, pick);
         save({
           previousId: prev?.id,
           ...(quick ? { quick: true } : {}),
           ...result,
+          teams: result.teams.map((t) => ({ ...t, id: uid() })),
           title: prev?.title ?? cur.title,
           config,
           id,
@@ -201,9 +228,72 @@ function useModel() {
     },
     [save, setTemporary],
   );
+  const partial = useCallback(
+    (
+      s: Session,
+      selectedIds: string[],
+      options: PartialOptions,
+    ): Session | null => {
+      const cur = latest.current,
+        quick = cur.prefs.quick,
+        now = Date.now();
+      if (now - lastGenerate.current < 600) return null;
+      try {
+        let buf = new Uint32Array(128),
+          index = 128;
+        const pick = (n: number) =>
+          randomIndex(n, () => {
+            if (index === 128) {
+              Crypto.getRandomValues(buf);
+              index = 0;
+            }
+            return buf[index++];
+          });
+        const next = partialReshuffle(
+          s,
+          selectedIds,
+          {
+            ...options,
+            // Quick Mode hides advanced controls and draws standard random.
+            config: quick ? quickConfig(s.config) : s.config,
+            preserveCaptains: quick ? false : options.preserveCaptains,
+            respectPlayerLocks: quick ? false : options.respectPlayerLocks,
+          },
+          pick,
+        );
+        lastGenerate.current = now;
+        if (!cur.history.some((h) => h.id === s.id))
+          setTemporary([s, ...temporaryRef.current].slice(0, 50));
+        const saved: Session = {
+          ...next,
+          previousId: s.id,
+          ...(quick ? { quick: true } : { quick: undefined }),
+          id: uid(),
+          date: now,
+        };
+        save(saved);
+        return saved;
+      } catch (e) {
+        notice(String(e));
+        return null;
+      }
+    },
+    [save, setTemporary],
+  );
   return useMemo(
-    () => ({ data, patch, generate, save, reveal, show, failure, previous, back }),
-    [data, patch, generate, save, reveal, failure, previous, back],
+    () => ({
+      data,
+      patch,
+      generate,
+      partial,
+      save,
+      reveal,
+      show,
+      failure,
+      previous,
+      back,
+    }),
+    [data, patch, generate, partial, save, reveal, failure, previous, back],
   );
 }
 const Context = createContext<ReturnType<typeof useModel>>(null!);

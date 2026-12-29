@@ -28,6 +28,8 @@ export const defaults: Config = {
   rules: [],
 };
 export type Team = {
+  // Stable within a session; absent on legacy draws (index is the fallback).
+  id?: string;
   name: string;
   color: string;
   players: Player[];
@@ -44,6 +46,9 @@ export type Session = {
   previousId?: string;
   // Generated in Quick Mode: standard random only, never Fair Play input.
   quick?: boolean;
+  // Team ids locked against reshuffling in this draw.
+  lockedTeams?: string[];
+  reshuffle?: import("./partial").ReshuffleMeta;
   star?: boolean;
   competition?: import("./games").Competition;
 };

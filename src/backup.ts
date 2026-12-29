@@ -25,6 +25,7 @@ const config = z.object({
   rules: z.array(z.object({ a: str, b: str, together: flag })),
 });
 const team = z.object({
+  id: str.optional(),
   name: str,
   color: str.regex(/^#[0-9a-f]{6}$/i),
   players,
@@ -40,6 +41,15 @@ const session = z.object({
   bench: players,
   previousId: str.optional(),
   quick: flag.optional(),
+  lockedTeams: z.array(str).optional(),
+  reshuffle: z
+    .object({
+      type: z.enum(["partial", "unlocked"]),
+      teamIds: z.array(str),
+      includeSubstitutes: flag,
+      preserveCaptains: flag,
+    })
+    .optional(),
   star: flag.optional(),
   competition: z
     .object({

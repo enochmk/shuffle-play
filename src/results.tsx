@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
 import { memo, useRef, useState, useEffect, useCallback } from "react";
-import { View, Pressable, BackHandler } from "react-native";
+import { View, Pressable, BackHandler, Switch } from "react-native";
 import {
   Pencil,
   Shuffle,
@@ -12,12 +12,22 @@ import {
   Share2,
   ArrowLeft,
   Users,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  Circle,
 } from "lucide-react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { Page, Card, T, Btn, Row, Choices, Sheet, Field, useTheme } from "./ui";
-import { useApp, notice } from "./state";
+import { useApp, notice, confirmAction } from "./state";
+import {
+  teamIds,
+  lockedTeamIds,
+  summarizeReshuffle,
+  type ReshuffleSummary,
+} from "./partial";
 import { colors, type Player, type Session, type Team } from "./draw";
 import { formatMatchDateTime } from "./shareCore";
 function Reveal({ done, teams }: { teams: Team[]; done: () => void }) {
@@ -69,6 +79,7 @@ const PlayerRow = memo(function PlayerRow({
   teamIndex,
   selected,
   captain,
+  moved,
   soft,
   muted,
   onPress,
@@ -78,6 +89,7 @@ const PlayerRow = memo(function PlayerRow({
   teamIndex: number;
   selected: boolean;
   captain: boolean;
+  moved: boolean;
   soft: string;
   muted: string;
   onPress: (i: number, p: Player) => void;
@@ -90,7 +102,7 @@ const PlayerRow = memo(function PlayerRow({
         justifyContent: "center",
         padding: 4,
         borderRadius: 8,
-        backgroundColor: selected ? soft : "transparent",
+        backgroundColor: selected || moved ? soft : "transparent",
         opacity: pressed ? 0.6 : 1,
       })}
       onPress={() => onPress(teamIndex, p)}
@@ -108,7 +120,7 @@ const PlayerRow = memo(function PlayerRow({
   );
 });
 export function Results({ s }: { s: Session }) {
-  const { generate, patch, save, data, reveal, show, back, previous } =
+  const { generate, partial, patch, save, data, reveal, show, back, previous } =
       useApp(),
     c = useTheme(),
     reduced = useReducedMotion();
@@ -120,7 +132,14 @@ export function Results({ s }: { s: Session }) {
     [color, tint] = useState(""),
     [chosen, pick] = useState(""),
     [undo, remember] = useState<Session>(),
-    [share, exporting] = useState(false);
+    [share, exporting] = useState(false),
+    [partialOpen, setPartialOpen] = useState(false),
+    [selectedIds, setSelectedIds] = useState<string[]>([]),
+    [includeSubs, setIncludeSubs] = useState(false),
+    [keepCaptains, setKeepCaptains] = useState(true),
+    [respectLocks, setRespectLocks] = useState(true),
+    [summaryOff, hideSummary] = useState(false),
+    [changesOpen, setChangesOpen] = useState(false);
   const sound = useAudioPlayer(require("../assets/tap.wav"));
   useEffect(() => {
     if (reveal && reduced) show(false);
@@ -136,19 +155,47 @@ export function Results({ s }: { s: Session }) {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         // Close the topmost sheet first; never navigate away under a modal.
         if (share) exporting(false);
+        else if (partialOpen) setPartialOpen(false);
+        else if (changesOpen) setChangesOpen(false);
         else if (fixtures) display(false);
         else if (edit >= 0) open(-1);
         else back();
         return true;
       });
       return () => sub.remove();
-    }, [back, share, fixtures, edit]),
+    }, [back, share, partialOpen, changesOpen, fixtures, edit]),
   );
   const reshuffle = useCallback(() => generate(s), [generate, s]);
   useShake(
-    data.prefs.shake && !reveal && !fixtures && !share && edit < 0 && !chosen,
+    data.prefs.shake &&
+      !reveal &&
+      !fixtures &&
+      !share &&
+      !partialOpen &&
+      edit < 0 &&
+      !chosen,
     reshuffle,
   );
+  const ids = teamIds(s),
+    locked = lockedTeamIds(s),
+    quick = data.prefs.quick,
+    summary: ReshuffleSummary | undefined =
+      !summaryOff && s.reshuffle && previous
+        ? summarizeReshuffle(previous, s)
+        : undefined,
+    movedIds = new Set(summary?.moved.map((m) => m.id) ?? []);
+  function buzz() {
+    if (data.prefs.haptics) Haptics.selectionAsync().catch(() => {});
+    if (data.prefs.sound) sound.play();
+  }
+  function setLocked(next: string[]) {
+    change({ ...s, lockedTeams: next.length ? next : undefined });
+    buzz();
+  }
+  function toggleLock(i: number) {
+    const id = ids[i];
+    setLocked(locked.includes(id) ? locked.filter((x) => x !== id) : [...locked, id]);
+  }
   const all: Team[] = [
     ...s.teams,
     { name: "Substitutes", color: c.muted, players: s.bench },
@@ -166,6 +213,20 @@ export function Results({ s }: { s: Session }) {
       pick("");
       return;
     }
+    const lockedHit =
+      (from < s.teams.length && locked.includes(ids[from])) ||
+      (i < s.teams.length && locked.includes(ids[i]));
+    if (lockedHit) {
+      confirmAction(
+        "A locked team can be edited manually, but it will no longer stay intact. Continue?",
+        () => applyMove(i, other),
+      );
+      return;
+    }
+    applyMove(i, other);
+  }
+  function applyMove(i: number, other?: string) {
+    if (!moving) return;
     const target = all[i].players.find((p) => p.id === other);
     if (!target && from < s.teams.length && all[from].players.length === 1)
       return notice("A team needs at least one player.");
@@ -207,6 +268,41 @@ export function Results({ s }: { s: Session }) {
     rename(all[i]?.name ?? s.title);
     tint(all[i]?.color ?? "");
   }
+  const eligibleIds = ids.filter((id) => !locked.includes(id)),
+    canRun =
+      selectedIds.length >= 2 ||
+      (selectedIds.length === 1 && includeSubs && !!s.bench.length),
+    partialMessage = canRun
+      ? ""
+      : selectedIds.length === 1 && !s.bench.length
+        ? "One team cannot reshuffle on its own and there are no substitutes to exchange with."
+        : "Select at least two teams to reshuffle.";
+  function toggleSelected(id: string) {
+    buzz();
+    setSelectedIds((v) =>
+      v.includes(id) ? v.filter((x) => x !== id) : [...v, id],
+    );
+  }
+  function runPartial() {
+    const go = () => {
+      const next = partial(s, selectedIds, {
+        includeSubstitutes: includeSubs,
+        preserveCaptains: keepCaptains,
+        respectPlayerLocks: respectLocks,
+      });
+      if (next) {
+        buzz();
+        setPartialOpen(false);
+      }
+    };
+    const scores = s.competition?.scores ?? {};
+    if (Object.keys(scores).length)
+      confirmAction(
+        "This draw contains recorded results. Reshuffling will create a new draft. Your original teams and scores will remain in history.",
+        go,
+      );
+    else go();
+  }
   return (
     <Page
       title={s.title || "Matchday"}
@@ -227,16 +323,29 @@ export function Results({ s }: { s: Session }) {
         </Row>
       }
       footer={
-        <Row>
-          <Btn
-            flex
-            primary
-            label="Shuffle again"
-            icon={Shuffle}
-            onPress={reshuffle}
-          />
-          <Btn label="Share" icon={Share2} onPress={() => exporting(true)} />
-        </Row>
+        <>
+          <Row>
+            <Btn
+              flex
+              label="Partial reshuffle"
+              icon={Shuffle}
+              onPress={() => {
+                setSelectedIds([]);
+                setPartialOpen(true);
+              }}
+            />
+          </Row>
+          <Row>
+            <Btn
+              flex
+              primary
+              label="Shuffle again"
+              icon={Shuffle}
+              onPress={reshuffle}
+            />
+            <Btn label="Share" icon={Share2} onPress={() => exporting(true)} />
+          </Row>
+        </>
       }
     >
       {s.matchDate && (
@@ -254,6 +363,40 @@ export function Results({ s }: { s: Session }) {
         {all.reduce((n, t) => n + t.players.length, 0)} players ·{" "}
         {s.teams.length} teams · {s.bench.length} subs
       </T>
+      {summary && (
+        <Card>
+          <Row>
+            <T bold flex>
+              ✓ Partial reshuffle complete
+            </T>
+            <Btn label="Dismiss" quiet onPress={() => hideSummary(true)} />
+          </Row>
+          <T>
+            Teams reshuffled {summary.teamsReshuffled} · Teams unchanged{" "}
+            {summary.teamsUnchanged}
+          </T>
+          <T>
+            Players moved {summary.playersMoved} · Players retained{" "}
+            {summary.playersRetained}
+          </T>
+          <T>
+            Captains preserved {summary.captainsPreserved} · Substitutes
+            changed {summary.substitutesChanged}
+          </T>
+          <Row>
+            <Btn label="View changes" onPress={() => setChangesOpen(true)} />
+            <Btn label="Undo" icon={Undo2} onPress={back} />
+          </Row>
+        </Card>
+      )}
+      <Row wrap>
+        <Btn
+          label="Lock all teams"
+          quiet
+          onPress={() => setLocked([...ids])}
+        />
+        <Btn label="Unlock all teams" quiet onPress={() => setLocked([])} />
+      </Row>
       <Row wrap>
         <Btn label="Fixtures" onPress={() => display(true)} />
         <Choices items={["Grid", "List", "Solo"]} value={view} set={mode} />
@@ -295,7 +438,7 @@ export function Results({ s }: { s: Session }) {
           (view === "Solo" && i !== index) ||
           (!t.players.length && !moving && view !== "Solo") ? null : (
             <Card
-              key={i}
+              key={i < s.teams.length ? ids[i] : "subs"}
               style={{
                 width: view === "Grid" ? "48%" : "100%",
                 padding: 10,
@@ -309,13 +452,25 @@ export function Results({ s }: { s: Session }) {
                   {t.name} · {t.players.length}
                 </T>
                 {i < s.teams.length && (
-                  <Btn
-                    label={"Edit " + t.name}
-                    icon={Pencil}
-                    only
-                    quiet
-                    onPress={() => start(i)}
-                  />
+                  <>
+                    <Btn
+                      label={
+                        (locked.includes(ids[i]) ? "Unlock team " : "Lock team ") +
+                        t.name
+                      }
+                      icon={locked.includes(ids[i]) ? Lock : Unlock}
+                      only
+                      quiet
+                      onPress={() => toggleLock(i)}
+                    />
+                    <Btn
+                      label={"Edit " + t.name}
+                      icon={Pencil}
+                      only
+                      quiet
+                      onPress={() => start(i)}
+                    />
+                  </>
                 )}
               </Row>
               {t.players.map((p, j) => (
@@ -326,6 +481,7 @@ export function Results({ s }: { s: Session }) {
                   teamIndex={i}
                   selected={chosen === p.id}
                   captain={p.id === t.captain}
+                  moved={movedIds.has(p.id)}
                   soft={c.soft}
                   muted={c.muted}
                   onPress={pressPlayer}
@@ -386,6 +542,123 @@ export function Results({ s }: { s: Session }) {
               open(-1);
             }}
           />
+        </Sheet>
+      )}
+      {partialOpen && (
+        <Sheet title="Partial reshuffle" close={() => setPartialOpen(false)}>
+          <T color={c.muted}>
+            Select teams to reshuffle. Other teams will remain unchanged.
+          </T>
+          {s.teams.map((t, i) => {
+            const isLocked = locked.includes(ids[i]),
+              on = selectedIds.includes(ids[i]);
+            return (
+              <Pressable
+                key={ids[i]}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on, disabled: isLocked }}
+                disabled={isLocked}
+                onPress={() => toggleSelected(ids[i])}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  justifyContent: "center",
+                  opacity: isLocked ? 0.5 : pressed ? 0.65 : 1,
+                })}
+              >
+                <Row>
+                  {on ? (
+                    <CheckCircle2 color={c.brand} />
+                  ) : (
+                    <Circle color={c.muted} />
+                  )}
+                  <View
+                    style={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: 6,
+                      backgroundColor: t.color,
+                    }}
+                  />
+                  <T flex bold={on}>
+                    {t.name}
+                    {isLocked ? " · locked" : ""}
+                  </T>
+                  <T color={c.muted}>{t.players.length} players</T>
+                </Row>
+              </Pressable>
+            );
+          })}
+          <Row>
+            <Btn
+              flex
+              label="Select all"
+              onPress={() => setSelectedIds([...eligibleIds])}
+            />
+            <Btn flex label="Clear all" onPress={() => setSelectedIds([])} />
+          </Row>
+          <Row>
+            <T flex>Include substitutes</T>
+            <Switch
+              accessibilityLabel="Include substitutes"
+              disabled={!s.bench.length}
+              value={includeSubs}
+              onValueChange={setIncludeSubs}
+            />
+          </Row>
+          {!quick && (
+            <>
+              <Row>
+                <T flex>Keep captains in place</T>
+                <Switch
+                  accessibilityLabel="Keep captains in place"
+                  value={keepCaptains}
+                  onValueChange={setKeepCaptains}
+                />
+              </Row>
+              <Row>
+                <T flex>Respect player locks</T>
+                <Switch
+                  accessibilityLabel="Respect player locks"
+                  value={respectLocks}
+                  onValueChange={setRespectLocks}
+                />
+              </Row>
+            </>
+          )}
+          <T bold>
+            {selectedIds.length} teams selected ·{" "}
+            {selectedIds.reduce(
+              (n2, id) =>
+                n2 + (s.teams[ids.indexOf(id)]?.players.length ?? 0),
+              0,
+            ) + (includeSubs ? s.bench.length : 0)}{" "}
+            players will be reshuffled · {s.teams.length - selectedIds.length}{" "}
+            teams will remain unchanged
+          </T>
+          {!!partialMessage && <T color={c.brand}>{partialMessage}</T>}
+          <Btn
+            primary
+            label={"Reshuffle " + selectedIds.length + " teams"}
+            disabled={!canRun}
+            onPress={runPartial}
+          />
+          <Btn label="Cancel" quiet onPress={() => setPartialOpen(false)} />
+        </Sheet>
+      )}
+      {changesOpen && summary && (
+        <Sheet title="What changed" close={() => setChangesOpen(false)}>
+          {summary.moved.length ? (
+            summary.moved.map((m) => (
+              <Row key={m.id}>
+                <T flex>
+                  {m.name} · {m.from} → {m.to}
+                </T>
+              </Row>
+            ))
+          ) : (
+            <T>No players changed teams.</T>
+          )}
+          <Btn primary label="Done" onPress={() => setChangesOpen(false)} />
         </Sheet>
       )}
       {share && <Export s={s} close={() => exporting(false)} />}
