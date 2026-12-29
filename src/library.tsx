@@ -281,8 +281,17 @@ export function History() {
   const onOpen = useCallback(
     (h: Session) => {
       show(false);
-      patch({ current: h });
-      router.navigate("/");
+      // Saved history is an official, read-only result; never reopen it
+      // as an editable draft.
+      patch({
+        current: {
+          ...h,
+          stage: "finalized",
+          startersAccepted: true,
+          substitutesAccepted: true,
+        },
+      });
+      router.navigate("/results");
     },
     [patch, show, router],
   );

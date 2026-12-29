@@ -18,7 +18,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { T, Sheet, Btn, Row, OptionField, Field, Card, useTheme, Toggle } from "./ui";
 import { useApp, notice } from "./state";
 import { Calendar } from "./calendar";
-import { colors, type Session } from "./draw";
+import { colors, isFinalized, type Session } from "./draw";
 import { schedule, key } from "./games";
 import {
   APP_LINKS,
@@ -95,12 +95,14 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
     () => [
       ...s.teams,
       ...(s.bench.length
-        ? [{ name: "Substitutes", color: "#64748b", players: s.bench, captain: undefined as string | undefined }]
+        ? [{ name: "Substitutes — playing order", color: "#64748b", players: s.bench, captain: undefined as string | undefined }]
         : []),
     ],
     [s],
   );
-  const subsIndex = allTeams.length - 1;
+  const subsIndex = s.bench.length ? allTeams.length - 1 : -1;
+  // A finalized draw exports exactly as accepted: no name/colour overrides.
+  const lockedExport = isFinalized(s);
   const [selected, setSelected] = useState<number[]>(() =>
     allTeams.map((_, i) => i).filter((i) => i !== subsIndex || prefs.subs),
   );
@@ -136,16 +138,20 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
       .map((t, i) => ({ t, i }))
       .filter(({ i }) => selected.includes(i))
       .map(({ t, i }) => {
-        const edit = teamEdits[i];
+        const edit = lockedExport ? undefined : teamEdits[i];
         return {
           name: edit?.name ?? t.name,
           color: edit?.color ?? t.color,
           lines: t.players.map((p, j) =>
-            playerLine(p.name, j + 1, { numbering, captain: captains && p.id === t.captain }),
+            playerLine(p.name, j + 1, {
+              // Substitute order stays numbered even if numbering is off.
+              numbering: i === subsIndex ? true : numbering,
+              captain: captains && p.id === t.captain,
+            }),
           ),
         };
       });
-  }, [mode, comp, allTeams, selected, teamEdits, numbering, captains]);
+  }, [mode, comp, allTeams, selected, teamEdits, numbering, captains, subsIndex, lockedExport]);
 
   const { pages, font } = useMemo(
     () => layout(blocks, sizeId, fontScale, arrangement),
@@ -639,7 +645,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             );
           })}
         </Row>
-        {mode === "Teams" && (
+        {mode === "Teams" && !lockedExport && (
           <>
             <Btn label={editTeams ? "Hide team names & colours" : "Team names & colours"} onPress={() => setEditTeams(!editTeams)} />
             {editTeams &&
