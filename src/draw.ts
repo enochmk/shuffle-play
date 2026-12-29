@@ -128,7 +128,12 @@ export function plan(n: number, c: Config) {
         (_, i) =>
           Math.floor((n - bench) / count) + (i < (n - bench) % count ? 1 : 0),
       );
-  return { count, size, extra, error, bench, sizes };
+  // Size mode can distribute across two teams as soon as the first overflows.
+  const minimum =
+    c.mode === "Both" ? c.count * c.size
+      : c.mode === "Size" ? (c.bench ? 2 * c.size : c.size + 1)
+        : c.count;
+  return { count, size, extra, error, bench, sizes, minimum };
 }
 export function randomIndex(limit: number, next: () => number) {
   const bound = 2 ** 32 - (2 ** 32 % limit);

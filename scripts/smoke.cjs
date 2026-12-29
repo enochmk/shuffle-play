@@ -25,7 +25,8 @@ async function smoke() {
       }
     };
     await page.goto(process.env.APP_URL || "http://localhost:8081");
-    await wait("Load 32 players");
+    await wait("Paste list");
+    assert.equal(await page.getByText("Load 32 players").count(), 0);
     await snap("home");
     await tap("Paste list");
     await page
@@ -34,7 +35,16 @@ async function smoke() {
     await tap("Append");
     await wait("Players · 4");
     await tap("Clear");
-    await tap("Load 32 players");
+    await page.getByPlaceholder("Enter player names").fill("Player 1");
+    await page.getByRole("button", { name: "Add player", exact: true }).click();
+    await wait("Players · 1");
+    await tap("Paste list");
+    await page.getByPlaceholder("One name per line").fill(
+      Array.from({ length: 31 }, (_, i) => "Player " + (i + 2)).join("\n"),
+    );
+    await tap("Append");
+    await wait("Players · 32");
+    await snap("roster");
     await tap("Groups");
     await tap("Save roster · 32");
     await tap("Save group");

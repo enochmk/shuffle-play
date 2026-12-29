@@ -18,10 +18,35 @@ import * as Clipboard from "expo-clipboard";
 import { Page, T, Btn, Row, Field, Sheet, Card, useTheme, Toggle } from "./ui";
 import { uid, useApp, confirmAction, notice } from "./state";
 import { parse, plan, type Player } from "./draw";
-const sample =
-  "Enoch Michael Samuel David Joseph Daniel Richard Emmanuel Kwame Kofi Kojo Yaw James Isaac Paul Francis Collins George Peter Eric Charles Bernard Henry Robert Prince Kelvin Derrick Albert Gabriel Frank Andrew Stephen".split(
-    " ",
+
+function EmptyRoster() {
+  return (
+    <View style={{ alignItems: "center", gap: 8, paddingVertical: 12 }}>
+      <View
+        accessible={false}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View style={{ marginRight: -22, transform: [{ rotate: "-24deg" }] }}>
+          <Kit size={68} color="#62ccff" />
+        </View>
+        <View style={{ zIndex: 1, marginTop: -16 }}>
+          <Kit size={88} color="#bdfa68" />
+        </View>
+        <View style={{ marginLeft: -22, transform: [{ rotate: "8deg" }] }}>
+          <Kit size={68} color="#ff924d" />
+        </View>
+      </View>
+      <T size={26} bold color="white">
+        Who’s playing?
+      </T>
+    </View>
   );
+}
+
 const PlayerRow = memo(function PlayerRow({
   a,
   brand,
@@ -95,6 +120,24 @@ export function Home() {
   const visiblePlayers = players.filter((a) =>
     a.name.toLowerCase().includes(query.toLowerCase()),
   );
+  const missing = p.minimum - n;
+  const attendance =
+    n +
+    " playing" +
+    (players.length > n ? " · " + (players.length - n) + " absent" : "");
+  const hint =
+    missing > 0
+      ? (players.length ? "Need " : "Add at least ") +
+        missing +
+        (players.length ? " more" : "") +
+        (missing === 1 ? " player" : " players")
+      : attendance;
+  const setup =
+    config.mode === "Both"
+      ? config.count + " teams of " + config.size
+      : config.mode === "Size"
+        ? config.size + " per team"
+        : config.count + " teams";
   const summary =
     p.error ||
     p.count +
@@ -172,24 +215,20 @@ export function Home() {
   return (
     <Page
       title={appName}
-      right={
-        <Btn
-          label="Modes"
-          only
-          icon={SlidersHorizontal}
-          onPress={() => router.push("/modes")}
-        />
-      }
       footer={
         <>
           <Row>
-            <T bold flex>
-              {summary}
-            </T>
+            <View style={{ flex: 1, gap: 4 }}>
+              <T bold size={16}>
+                {p.error ? setup : summary}
+              </T>
+              <T color={c.muted} size={13}>
+                {hint}
+              </T>
+            </View>
             <Btn
               label="Modes"
               icon={SlidersHorizontal}
-              quiet
               onPress={() => router.push("/modes")}
             />
           </Row>
@@ -204,27 +243,28 @@ export function Home() {
       }
     >
       <Card
-        style={{
-          backgroundColor: "#073c31",
-          borderWidth: 0,
-          padding: 20,
-          overflow: "hidden",
-        }}
+        style={
+          players.length
+            ? undefined
+            : {
+                backgroundColor: "#073c31",
+                borderWidth: 0,
+                padding: 18,
+                gap: 16,
+              }
+        }
       >
-        <View
-          pointerEvents="none"
-          style={{ position: "absolute", right: 8, top: 1 }}
-        >
-          <Kit size={79} color="#a2e841" />
-        </View>
-        <T size={12} bold color="#c1fa61">
-          MATCHDAY / {String(n).padStart(2, "0")} IN
-        </T>
-        <View style={{ marginRight: 60 }}>
-          <T size={26} color="white" bold>
-            {n ? "Squad roll call" : "Who’s playing?"}
-          </T>
-        </View>
+        {!players.length && <EmptyRoster />}
+        {!!players.length && (
+          <Row>
+            <T bold flex size={16}>
+              Add players
+            </T>
+            <T size={13} color={c.muted}>
+              One per line
+            </T>
+          </Row>
+        )}
         <Row>
           <Field
             placeholder="Enter player names"
@@ -245,6 +285,7 @@ export function Home() {
           />
           <Btn
             icon={Plus}
+            primary={!!players.length}
             only
             label="Add player"
             disabled={!entries.length}
@@ -252,7 +293,7 @@ export function Home() {
           />
         </Row>
         {entries.length > 1 && (
-          <T size={12} bold color="#c1fa61">
+          <T size={13} bold color={players.length ? c.brand : "#bdfa68"}>
             {entries.length} players — tap + to add them all
           </T>
         )}
@@ -271,42 +312,30 @@ export function Home() {
           />
         </Row>
       </Card>
-      <Row>
-        <T size={20} bold flex>
-          Players · {players.length}
-        </T>
-        {!!players.length && (
-          <Btn
-            label="Clear"
-            icon={Trash2}
-            danger
-            quiet
-            onPress={() =>
-              confirmAction("Clear the roster?", () => {
-                patch({
-                  players: [],
-                  config: data.prefs.defaults,
-                  title: "Matchday",
-                  matchDate: "",
-                });
-                search("");
-              })
-            }
-          />
-        )}
-      </Row>
-      {!players.length ? (
-        <Card>
-          <T bold size={18}>
-            Try a practice draw
-          </T>
-          <T color={c.muted}>
-            Use 32 sample players to make four teams of eight.
-          </T>
-          <Btn label="Load 32 players" onPress={() => add(sample)} />
-        </Card>
-      ) : (
+      {!!players.length && (
         <>
+          <Row>
+            <T size={20} bold flex>
+              Players · {players.length}
+            </T>
+            <Btn
+              label="Clear"
+              icon={Trash2}
+              danger
+              quiet
+              onPress={() =>
+                confirmAction("Clear the roster?", () => {
+                  patch({
+                    players: [],
+                    config: data.prefs.defaults,
+                    title: "Matchday",
+                    matchDate: "",
+                  });
+                  search("");
+                })
+              }
+            />
+          </Row>
           <Field
             placeholder="Search players"
             value={query}

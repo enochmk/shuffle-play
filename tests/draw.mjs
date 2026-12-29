@@ -21,6 +21,18 @@ test("rejection sampling discards tail", () => {
     1,
   );
 });
+test("roster minimum matches the first valid draw in every mode", () => {
+  for (const mode of ["Teams", "Size", "Both"]) {
+    for (const bench of [true, false]) {
+      for (const size of [1, 3, 8]) {
+        const config = { ...defaults, mode, bench, size };
+        const { minimum } = plan(0, config);
+        assert.ok(plan(minimum - 1, config).error);
+        assert.equal(plan(minimum, config).error, "");
+      }
+    }
+  }
+});
 test("examples", () => {
   assert.deepEqual(plan(32, defaults).sizes, [8, 8, 8, 8]);
   assert.deepEqual(plan(30, defaults).sizes, [8, 8, 7, 7]);

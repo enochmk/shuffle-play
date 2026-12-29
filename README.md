@@ -14,7 +14,7 @@ by [Enoch Klufio](https://github.com/enochmk) ([@enochmk](https://github.com/eno
 
 ## Your first draw
 
-1. Choose **Paste list** and paste names from a chat, or tap **Load 32 players**. Tap a name on the roster to mark that person absent.
+1. Enter a name and tap **+**, use **Paste list** for names from a chat, or open **Groups** to load a saved roster. Tap a name on the roster to mark that person absent.
 2. Open **Modes**. The preview updates as you change settings. **Back** and **Done** both return to the roster with your changes saved. Choose **Teams** to fix the team count, **Size** to calculate how many teams fit, or **Both** to set both numbers. Choose **Bench** so extras become substitutes: players are first come, first served, so the first starters fill the teams (for example 4 teams of 8 use the first 32 names) and everyone after them is a substitute. **Distribute** spreads extras as evenly as possible and can exceed a target size.
 3. Tap **Shuffle teams**. The animation generates the teams, then the substitutes. Use the pencil in the header to rename the draw. Tap a team card to open its full list and use its pencil to edit the team name and colour. To move players, select two players to swap, or select one and choose **Move here**. Manual edits can override the draw rules.
 4. Use **Share** for a PNG or plain text. **Share PNG** and **Save PNG** stay visible as you customize the sheet. Use **Fixtures** for matches, scores and a countdown. Keep fixtures open while timing. Background alerts depend on device permissions.
