@@ -48,6 +48,11 @@ export type Session = {
   quick?: boolean;
   // Team ids locked against reshuffling in this draw.
   lockedTeams?: string[];
+  // Generation lifecycle: absent on legacy sessions (treated as finalized).
+  stage?: "starters" | "substitutes" | "finalized";
+  startersAccepted?: boolean;
+  substitutesAccepted?: boolean;
+  previousBenchIds?: string[];
   reshuffle?: import("./partial").ReshuffleMeta;
   star?: boolean;
   competition?: import("./games").Competition;
@@ -185,6 +190,88 @@ export function draw(
   if (config.captains)
     for (const t of teams) t.captain = t.players[pick(t.players.length)].id;
   return { teams, bench: subs };
+}
+
+export type Pick = (n: number) => number;
+
+export function isFinalized(s: Session | null | undefined): boolean {
+  // Legacy sessions predate stages; saved history is an official result.
+  return !!s && (!s.stage || s.stage === "finalized");
+}
+
+// First-come, first-served allocation: absent players are excluded first,
+// the earliest eligible substitutes fill starting places, the rest bench.
+export function allocation(roster: Player[], config: Config) {
+  const absent = roster.filter((p) => p.out);
+  const eligible = roster.filter((p) => !p.out);
+  const p = plan(eligible.length, config);
+  const benchCount = p.error ? 0 : p.bench;
+  const starters = eligible.slice(0, eligible.length - benchCount);
+  const substitutes = eligible.slice(eligible.length - benchCount);
+  const reserved = new Set(config.rules.flatMap((r) => [r.a, r.b]));
+  const protectedConflict = substitutes.some(
+    (player) => player.lock || reserved.has(player.id),
+  );
+  return { plan: p, starters, substitutes, absent, eligible, protectedConflict };
+}
+
+// Generate only starting teams; substitutes keep roster order untouched.
+export function drawStarters(roster: Player[], config: Config, pick: Pick) {
+  const a = allocation(roster, config);
+  if (a.plan.error) throw Error(a.plan.error);
+  const { teams } = draw(roster, config, pick);
+  return { teams, bench: a.substitutes, starters: a.starters, plan: a.plan };
+}
+
+// Order substitutes for play; only the shared bench order changes.
+export function shuffleSubstitutes(bench: Player[], pick: Pick): Player[] {
+  return bench.length < 2 ? [...bench] : mix(bench, pick);
+}
+
+export function reorderByIds(
+  bench: Player[],
+  ids: string[] | undefined,
+): Player[] {
+  if (!ids || ids.length !== bench.length) return bench;
+  const byId = new Map(bench.map((p) => [p.id, p]));
+  const next = ids.map((id) => byId.get(id)).filter(Boolean) as Player[];
+  return next.length === bench.length ? next : bench;
+}
+
+// "" when the composition can be finalized, otherwise why not.
+export function validateFinal(s: {
+  teams: Team[];
+  bench: Player[];
+}): string {
+  if (s.teams.length < 2) return "At least two teams are needed.";
+  const seen = new Set<string>();
+  for (const t of s.teams) {
+    if (!t.players.length) return "Every team needs at least one player.";
+    for (const p of t.players) {
+      if (p.out) return p.name + " is marked absent and cannot be finalized.";
+      if (seen.has(p.id)) return "A player appears more than once.";
+      seen.add(p.id);
+    }
+    if (t.captain && !t.players.some((p) => p.id === t.captain))
+      return "A team captain is no longer in the team.";
+  }
+  for (const p of s.bench) {
+    if (p.out) return p.name + " is marked absent and cannot be finalized.";
+    if (seen.has(p.id)) return "A player appears more than once.";
+    seen.add(p.id);
+  }
+  return "";
+}
+
+export function finalizeSession(s: Session): Session {
+  const error = validateFinal(s);
+  if (error) throw Error(error);
+  return {
+    ...s,
+    stage: "finalized",
+    startersAccepted: true,
+    substitutesAccepted: true,
+  };
 }
 
 // Form inseparable groups, then try the most constrained groups first.
