@@ -76,11 +76,13 @@ async function smoke() {
     await tap("Open draw");
     await wait("Fixtures");
     await tap("Settings");
-    await tap("Dark Mode");
+    await tap("Appearance");
+    await tap("Dark");
     await snap("dark");
-    await tap("About me");
+    await tap("Back");
+    await tap("About");
     await wait("Enoch Klufio");
-    await wait("+233500043149");
+    await wait("+233500025938");
     await snap("about");
     assert.deepEqual(errors, []);
     console.log("PNG, restart, history and theme passed");

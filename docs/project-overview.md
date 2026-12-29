@@ -18,11 +18,11 @@ The app uses React Native, Expo and TypeScript. Expo Router handles navigation, 
 
 ## Creator
 
-Enoch Klufio is a backend developer based in Accra, Ghana. His [GitHub profile](https://github.com/enochmk) describes his focus on scalable backend solutions.
+Enoch Klufio is a software developer based in Accra, Ghana, building mobile apps, web apps, USSD services and the backend systems behind them. His [GitHub profile](https://github.com/enochmk) describes his focus on scalable solutions.
 
 ## Contact
 
-- [WhatsApp](https://wa.me/233500043149) · +233500043149
+- [WhatsApp](https://wa.me/233500025938) · +233500025938
 - [X](https://x.com/enochmk) · @enochmk
 - [Snapchat](https://www.snapchat.com/add/enochmk) · enochmk
 - [GitHub](https://github.com/enochmk) · enochmk

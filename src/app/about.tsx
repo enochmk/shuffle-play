@@ -11,7 +11,7 @@ import {
 import { Page, Card, T, Btn, useTheme } from "../ui";
 import { notice } from "../state";
 const links = [
-  ["WhatsApp", "+233500043149", "https://wa.me/233500043149", MessageCircle],
+  ["WhatsApp", "+233500025938", "https://wa.me/233500025938", MessageCircle],
   ["X", "@enochmk", "https://x.com/enochmk", AtSign],
   ["Snapchat", "enochmk", "https://www.snapchat.com/add/enochmk", Ghost],
   ["GitHub", "enochmk", "https://github.com/enochmk", Code2],
@@ -24,8 +24,7 @@ export default function About() {
       title="About the creator"
       right={
         <Btn
-          label="Settings"
-          only
+          label="Back"
           icon={ArrowLeft}
           onPress={() => router.navigate("/settings")}
         />
@@ -56,9 +55,10 @@ export default function About() {
           Creator of ShufflePlay · Accra, Ghana
         </T>
         <T color="white">
-          I build backend systems that can grow with the people using them. I
-          built ShufflePlay to make picking teams and keeping score easier on
-          matchday.
+          Software developer in Accra building mobile apps, web apps, USSD
+          services and the backend systems behind them. Creator of
+          ShufflePlay, built to make picking teams and keeping score easier
+          on matchday.
         </T>
       </Card>
       <T bold size={20}>
