@@ -4,5 +4,5 @@ const player=z.object({id:str,name:str,out:flag.optional(),skill:number.max(5).o
 const players=z.array(player).refine(v=>new Set(v.map(p=>p.id)).size===v.length)
 const config=z.object({mode:z.enum(['Teams','Size','Both']),count:count.min(2),size:count,bench:flag,naming:str,balanced:flag,captains:flag,rules:z.array(z.object({a:str,b:str,together:flag}))})
 const team=z.object({name:str,color:str.regex(/^#[0-9a-f]{6}$/i),players,captain:str.optional()})
-const session=z.object({id:str,title:str,date:number,config,teams:z.array(team).min(2),bench:players,star:flag.optional()})
+const session=z.object({id:str,title:str,date:number,config,teams:z.array(team).min(2),bench:players,star:flag.optional(),competition:z.object({format:z.enum(['Round robin','Knockout']),scores:z.record(str,z.tuple([number,number]))}).optional()})
 export const schema=z.object({version:z.literal(1),players,config,title:str,groups:z.array(z.object({id:str,name:str,players})),history:z.array(session),current:session.nullable(),prefs:z.object({theme:str,accent:str,motion:flag,haptics:flag,sound:flag,auto:flag,date:flag,branding:flag,template:str,defaults:config})})

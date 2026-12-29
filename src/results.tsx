@@ -1,3 +1,4 @@
+import {Matches} from './matches'
 import {Export} from './export'
 import {useState,useEffect} from 'react'
 import {View,Pressable,BackHandler} from 'react-native'
@@ -14,6 +15,7 @@ return <Page title="Drawing teams" footer={<Btn label="Skip" onPress={done}/>}>{
 }
 export function Results({s}:{s:Session}){
 const {generate,patch,save,data,reveal,show}=useApp(),c=useTheme(),reduced=useReducedMotion()
+const [fixtures,display]=useState(false)
 const [view,mode]=useState('Grid'),[index,select]=useState(0),[edit,open]=useState(-1),[name,rename]=useState(''),[color,tint]=useState(''),[chosen,pick]=useState(''),[undo,remember]=useState<Session>(),[share,exporting]=useState(false)
 const sound=useAudioPlayer(require('../assets/tap.wav'))
 useEffect(()=>{if(reveal&&reduced)show(false)},[reveal,reduced,show])
@@ -42,7 +44,7 @@ change({...s,teams:next.slice(0,-1),bench:next[next.length-1].players})
 function start(i:number){open(i);rename(all[i]?.name??s.title);tint(all[i]?.color??'')}
 return <Page title={s.title||'Matchday'} right={<Row><Btn only quiet label="Rename draw" icon={Pencil} onPress={()=>start(s.teams.length+1)}/><Btn label="Roster" icon={ArrowLeft} onPress={()=>patch({current:null})}/></Row>} footer={<Row><Btn flex primary label="Shuffle again" icon={Shuffle} onPress={()=>generate(s)}/><Btn label="Share" icon={Share2} onPress={()=>exporting(true)}/></Row>}>
 <T bold>{all.reduce((n,t)=>n+t.players.length,0)} players · {s.teams.length} teams · {s.bench.length} subs</T>
-<Choices items={['Grid','List','Solo']} value={view} set={mode}/>
+<Row wrap><Btn label="Fixtures" onPress={()=>display(true)}/><Choices items={['Grid','List','Solo']} value={view} set={mode}/></Row>{fixtures&&<Matches s={s} close={()=>display(false)}/>}
 {view==='Solo'&&<Row wrap>{all.map((t,i)=><Btn key={i} label={t.name} primary={index===i} onPress={()=>select(i)}/>)}</Row>}
 <Row wrap><T flex color={c.muted}>{moving?'Swap '+moving.name+' or choose a destination':'Tap two names to swap players'}</T>{moving&&<Btn label="Cancel" onPress={()=>pick('')}/>}{undo&&<Btn icon={Undo2} label="Undo" onPress={()=>{save(undo);remember(undefined);pick('')}}/>}</Row>
 <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>

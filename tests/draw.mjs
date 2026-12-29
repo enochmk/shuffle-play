@@ -31,3 +31,17 @@ assert.ok(teams[0].players.some(p=>p.id==='1'))
 assert.ok(teams.every(t=>t.players.some(p=>t.captain===p.id)))
 assert.throws(()=>draw(roster,{...config,rules:[...config.rules,{a:'0',b:'4',together:false}]},randomInt))
 })
+import {schedule,key} from '../src/games.ts'
+test('round robin has each pairing once including odd counts',()=>{
+for(let n=2;n<=17;n++){
+const c={format:'League',scores:{}},r=schedule(n,c)
+assert.equal(new Set(r.games.map(g=>[g.a,g.b].sort().join('-'))).size,n*(n-1)/2)
+for(const g of r.games)c.scores[key(g)]=g.a===0?[1,0]:[0,1]
+assert.equal(schedule(n,c).winner,0)
+}})
+test('knockout byes and advancement',()=>{
+let c={format:'Knockout',scores:{}}
+for(let i=0;i<3;i++)for(let g of schedule(5,c).games)c.scores[key(g)]=[2,1]
+assert.equal(schedule(5,c).winner,0)
+assert.equal(schedule(5,c).games.length,4)
+})
