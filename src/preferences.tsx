@@ -7,6 +7,7 @@ import { backup, restore } from "./files";
 import { schema } from "./backup";
 import { Setup } from "./home";
 import { templates } from "./export";
+import { fontLabel, fontScales, sizes } from "./shareCore";
 export function Preferences() {
   const router = useRouter();
   const { data, patch } = useApp(),
@@ -91,6 +92,18 @@ export function Preferences() {
           items={templates}
           value={p.template}
           set={(template) => update({ template })}
+        />
+        <Choices
+          items={sizes.map((s) => s.id)}
+          value={p.exportSize}
+          set={(exportSize) => update({ exportSize })}
+        />
+        <Choices
+          items={fontScales.map(fontLabel)}
+          value={fontLabel(p.fontScale)}
+          set={(label) =>
+            update({ fontScale: fontScales.find((s) => fontLabel(s) === label) ?? 1 })
+          }
         />
         {toggle("date", "Show date")}
         {toggle("branding", `Show ${appName} credit`)}

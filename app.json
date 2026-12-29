@@ -8,10 +8,16 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.enochmk.shuffler",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": ["whatsapp", "instagram", "snapchat", "tg", "twitter", "fbapi"]
+      }
     },
     "android": {
-      "adaptiveIcon":{"foregroundImage":"./assets/foreground.png","backgroundColor":"#073c31"},
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/foreground.png",
+        "backgroundColor": "#073c31"
+      },
       "package": "com.enochmk.shuffler",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -25,7 +31,9 @@
       "expo-sqlite",
       [
         "expo-sensors",
-        { "motionPermission": "Detect when you shake your phone to reshuffle teams." }
+        {
+          "motionPermission": "Detect when you shake your phone to reshuffle teams."
+        }
       ],
       [
         "expo-audio",
@@ -50,7 +58,8 @@
           "imageWidth": 200,
           "backgroundColor": "#073c31"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

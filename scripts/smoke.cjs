@@ -76,7 +76,7 @@ async function smoke() {
     await tap("Open draw");
     await wait("Fixtures");
     await tap("Settings");
-    await tap("Dark");
+    await tap("Dark Mode");
     await snap("dark");
     await tap("About me");
     await wait("Enoch Klufio");
