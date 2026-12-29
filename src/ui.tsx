@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState } from "react";
 import {
   Image,
+  useWindowDimensions,
   View,
   Text,
   TextInput,
@@ -340,29 +341,91 @@ export function Choices({
     </Row>
   );
 }
+export function OptionField({
+  label,
+  icon: Icon,
+  items,
+  value,
+  set,
+}: {
+  label: string;
+  icon?: LucideIcon;
+  items: string[];
+  value: string;
+  set: (s: string) => void;
+}) {
+  const c = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const available = (Math.min(width, 720) - 66) / fontScale;
+  const columns = items.length === 3 && available >= 240 ? 3
+    : available < (items.some((s) => s.length > 12) ? 280 : 210) ? 1 : 2;
+  return (
+    <View style={{ gap: 8 }}>
+      <Row>
+        {Icon && <Icon size={18} color={c.brand} />}
+        <T bold flex>{label}</T>
+      </Row>
+      {Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => (
+        <View key={row} style={{ flexDirection: "row", gap: 8 }}>
+          {items.slice(row * columns, (row + 1) * columns).map((item) => {
+            const selected = value === item;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => set(item)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  minHeight: 44,
+                  justifyContent: "center",
+                  padding: 6,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: selected ? c.brand : c.line,
+                  backgroundColor: selected ? c.soft : c.card,
+                  opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <Text style={{
+                  textAlign: "center",
+                  color: selected ? c.brand : c.muted,
+                  fontWeight: selected ? "700" : "500",
+                  fontSize: 14,
+                }}>
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Step({
   title,
   n,
   set,
   min = 1,
   max = 999,
+  stacked = false,
 }: {
   title: string;
   n: number;
   set: (v: number) => void;
   min?: number;
   max?: number;
+  stacked?: boolean;
 }) {
   let [draft, edit] = useState<string>();
-  return (
+  const controls = (
     <Row>
-      <T flex bold>
-        {title}
-      </T>
       <Btn label="−" disabled={n <= min} onPress={() => set(n - 1)} />
       <Field
         accessibilityLabel={title}
-        style={{ width: 66, textAlign: "center" }}
+        style={[stacked ? { flex: 1, width: 0, minWidth: 0 } : { width: 66 }, { textAlign: "center" }]}
         keyboardType="number-pad"
         inputMode="numeric"
         maxLength={String(max).length}
@@ -376,6 +439,17 @@ export function Step({
         onBlur={() => edit(undefined)}
       />
       <Btn label="+" disabled={n >= max} onPress={() => set(n + 1)} />
+    </Row>
+  );
+  return stacked ? (
+    <View style={{ gap: 8 }}>
+      <T bold>{title}</T>
+      {controls}
+    </View>
+  ) : (
+    <Row>
+      <T flex bold>{title}</T>
+      {controls}
     </Row>
   );
 }

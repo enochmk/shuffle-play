@@ -14,7 +14,6 @@ import {
   Save,
   ShieldCheck,
   Shuffle,
-  SlidersHorizontal,
   Sparkles,
   SunMoon,
   Trash2,
@@ -25,7 +24,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react-native";
-import { Page, T, Row, Card, Choices, Btn, useTheme } from "./ui";
+import { Page, T, Row, Card, OptionField, Btn, useTheme } from "./ui";
 import { useApp, initial, notice, confirmAction } from "./state";
 import { backup, restore } from "./files";
 import { schema } from "./backup";
@@ -47,7 +46,21 @@ function Back() {
   );
 }
 
-/** Label on the left, current value / control on the right. */
+function SettingsGroup({ title, children }: {
+  title?: string;
+  children: React.ReactNode;
+}) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: 8 }}>
+      {title && <T size={13} bold color={c.muted}>{title}</T>}
+      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+        {children}
+      </Card>
+    </View>
+  );
+}
+
 function SettingRow({
   label,
   icon: Icon,
@@ -66,20 +79,33 @@ function SettingRow({
   first?: boolean;
 }) {
   const c = useTheme();
+  const color = danger ? (c.dark ? "#ffa79a" : "#b33228") : c.brand;
   const body = (
     <Row>
-      {Icon && <Icon size={20} color={danger ? "#b33228" : c.brand} />}
-      <T flex color={danger ? "#b33228" : undefined}>
-        {label}
-      </T>
-      {value ? <T color={c.muted}>{value}</T> : null}
+      {Icon && (
+        <View style={{
+          width: 38,
+          height: 38,
+          borderRadius: 12,
+          backgroundColor: danger ? color + "16" : c.soft,
+          alignItems: "center",
+          justifyContent: "center",
+          marginRight: 4,
+        }}>
+          <Icon size={20} color={color} />
+        </View>
+      )}
+      <View style={{ flex: 1, gap: 3 }}>
+        <T bold color={danger ? color : c.ink}>{label}</T>
+        {value && <T size={13} color={c.muted}>{value}</T>}
+      </View>
       {right ??
         (onPress ? <ChevronRight size={18} color={c.muted} /> : null)}
     </Row>
   );
   const style = {
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderTopWidth: first ? 0 : 1,
     borderColor: c.line,
   } as const;
@@ -87,6 +113,7 @@ function SettingRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       style={({ pressed }) => ({ ...style, opacity: pressed ? 0.6 : 1 })}
     >
@@ -126,46 +153,6 @@ function ToggleRow({
   );
 }
 
-/** Label left, options right (wrapping to the right edge on narrow screens). */
-function ChoiceRow({
-  label,
-  icon: Icon,
-  items,
-  value,
-  set,
-  first,
-}: {
-  label: string;
-  icon: LucideIcon;
-  items: string[];
-  value: string;
-  set: (s: string) => void;
-  first?: boolean;
-}) {
-  const c = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: c.line,
-      }}
-    >
-      <Row>
-        <Icon size={20} color={c.brand} />
-        <T>{label}</T>
-      </Row>
-      <View style={{ flex: 1, alignItems: "flex-end" }}>
-        <Choices items={items} value={value} set={set} />
-      </View>
-    </View>
-  );
-}
-
 function usePrefs() {
   const { data, patch } = useApp();
   const p = data.prefs;
@@ -184,11 +171,10 @@ function defaultsSummary(p: Prefs) {
 
 export function Preferences() {
   const router = useRouter();
-  const c = useTheme();
   const { data, p } = usePrefs();
   return (
     <Page title="Settings">
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      <SettingsGroup title="Preferences">
         <SettingRow
           first
           icon={SunMoon}
@@ -214,33 +200,28 @@ export function Preferences() {
           value={p.template}
           onPress={() => router.push("/settings/team-sheets")}
         />
-      </Card>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      </SettingsGroup>
+      <SettingsGroup title="App & data">
         <SettingRow
           first
           icon={ShieldCheck}
           label="Privacy"
+          value="Device storage and sharing"
           onPress={() => router.push("/settings/privacy")}
         />
         <SettingRow
           icon={Database}
           label="Data"
-          value={data.history.length + " saved draws"}
+          value={data.history.length === 1 ? "1 saved draw" : data.history.length + " saved draws"}
           onPress={() => router.push("/settings/data")}
         />
-      </Card>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
         <SettingRow
-          first
           icon={Info}
           label="About"
           value={"v" + appVersion}
           onPress={() => router.push("/about")}
         />
-      </Card>
-      <T color={c.muted}>
-        {appName} {appVersion} · Built with Expo, React Native and Lucide.
-      </T>
+      </SettingsGroup>
     </Page>
   );
 }
@@ -249,16 +230,15 @@ export function AppearanceSettings() {
   const { p, update } = usePrefs();
   return (
     <Page title="Appearance" left={<Back />}>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
-        <ChoiceRow
-          first
+      <Card style={{ gap: 20 }}>
+        <OptionField
           icon={SunMoon}
           label="Theme"
           items={["System", "Light", "Dark"]}
           value={p.theme}
           set={(theme) => update({ theme })}
         />
-        <ChoiceRow
+        <OptionField
           icon={Palette}
           label="Accent"
           items={["Green", "Ocean", "Plum"]}
@@ -288,7 +268,7 @@ export function DrawSettings() {
   const visible = items.filter((i) => !i.hide);
   return (
     <Page title="Draw preferences" left={<Back />}>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      <SettingsGroup>
         {visible.map((item, i) => (
           <ToggleRow
             key={item.k}
@@ -299,7 +279,7 @@ export function DrawSettings() {
             onChange={(v) => update({ [item.k]: v })}
           />
         ))}
-      </Card>
+      </SettingsGroup>
     </Page>
   );
 }
@@ -309,20 +289,16 @@ export function TeamDefaultsSettings() {
   const c = useTheme();
   return (
     <Page title="Team defaults" left={<Back />}>
+      <T color={c.muted}>Applies to new rosters and groups you load.</T>
       <Card>
-        <Row>
-          <SlidersHorizontal size={20} color={c.brand} />
-          <T flex color={c.muted}>
-            Used for new rosters and loaded groups.
-          </T>
-        </Row>
         <Setup config={p.defaults} set={(defaults) => update({ defaults })} />
-        <Btn
-          icon={Users}
-          label="Apply to current roster"
-          onPress={() => patch({ config: p.defaults })}
-        />
       </Card>
+      <Btn
+        primary
+        icon={Users}
+        label="Apply to current roster"
+        onPress={() => patch({ config: p.defaults })}
+      />
     </Page>
   );
 }
@@ -331,23 +307,22 @@ export function TeamSheetsSettings() {
   const { p, update } = usePrefs();
   return (
     <Page title="Team sheets" left={<Back />}>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
-        <ChoiceRow
-          first
+      <Card style={{ gap: 20 }}>
+        <OptionField
           icon={FileImage}
           label="Template"
           items={templates}
           value={p.template}
           set={(template) => update({ template })}
         />
-        <ChoiceRow
+        <OptionField
           icon={RotateCcw}
           label="Size"
           items={sizes.map((s) => s.id)}
           value={p.exportSize}
           set={(exportSize) => update({ exportSize })}
         />
-        <ChoiceRow
+        <OptionField
           icon={Sparkles}
           label="Text size"
           items={fontScales.map(fontLabel)}
@@ -359,7 +334,10 @@ export function TeamSheetsSettings() {
             })
           }
         />
+      </Card>
+      <SettingsGroup>
         <ToggleRow
+          first
           icon={Info}
           label="Show date"
           checked={p.date}
@@ -371,7 +349,7 @@ export function TeamSheetsSettings() {
           checked={p.branding}
           onChange={(v) => update({ branding: v })}
         />
-      </Card>
+      </SettingsGroup>
     </Page>
   );
 }
@@ -431,7 +409,7 @@ export function DataSettings() {
           Backups include names and history in plain text. Keep them private.
         </T>
       </Card>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      <SettingsGroup title="Backups">
         <SettingRow
           first
           icon={Download}
@@ -443,8 +421,8 @@ export function DataSettings() {
           }
         />
         <SettingRow icon={Upload} label="Restore" onPress={load} />
-      </Card>
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      </SettingsGroup>
+      <SettingsGroup title="Delete data">
         <SettingRow
           first
           danger
@@ -468,7 +446,7 @@ export function DataSettings() {
             )
           }
         />
-      </Card>
+      </SettingsGroup>
     </Page>
   );
 }

@@ -1,8 +1,8 @@
 import { Calendar } from "./calendar";
 import { Rules } from "./rules";
 import { useState } from "react";
-import { Switch } from "react-native";
-import { Page, T, Btn, Row, Field, Sheet, Card, Step, Choices, useTheme } from "./ui";
+import { Switch, View } from "react-native";
+import { Page, T, Btn, Row, Field, Sheet, Card, Step, OptionField, useTheme } from "./ui";
 import { plan, type Config } from "./draw";
 
 // Mode choices only; used by the Modes screen and Settings defaults.
@@ -14,14 +14,16 @@ export function Setup({
   set: (c: Config) => void;
 }) {
   return (
-    <>
-      <Choices
+    <View style={{ gap: 18 }}>
+      <OptionField
+        label="Team mode"
         items={["Teams", "Size", "Both"]}
         value={config.mode}
         set={(mode) => set({ ...config, mode })}
       />
       {config.mode !== "Size" && (
         <Step
+          stacked
           title="Number of teams"
           min={2}
           n={config.count}
@@ -30,24 +32,25 @@ export function Setup({
       )}
       {config.mode !== "Teams" && (
         <Step
+          stacked
           title="Players per team"
           n={config.size}
           set={(size) => set({ ...config, size })}
         />
       )}
-      <T bold>Extra players</T>
-      <Choices
+      <OptionField
+        label="Extra players"
         items={["Distribute", "Bench"]}
         value={config.bench ? "Bench" : "Distribute"}
         set={(v) => set({ ...config, bench: v === "Bench" })}
       />
-      <T bold>Team names</T>
-      <Choices
+      <OptionField
+        label="Team names"
         items={["Colours", "Letters", "Numbers", "Animals"]}
         value={config.naming}
         set={(naming) => set({ ...config, naming })}
       />
-    </>
+    </View>
   );
 }
 

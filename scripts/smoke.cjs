@@ -41,7 +41,8 @@ async function smoke() {
     await wait("Load 32 players");
     console.log("Roster and group saved");
     await tap("Load 32 players");
-    await tap("Setup");
+    await tap("Modes");
+    await page.getByLabel("Quick Mode").click();
     await page.getByText(/Match date/).click();
     await page.getByLabel("Next month").click();
     await page.getByLabel(/^\d{4}-\d\d-15$/).click();
