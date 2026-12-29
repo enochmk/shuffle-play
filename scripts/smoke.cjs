@@ -25,15 +25,16 @@ async function smoke() {
       }
     };
     await page.goto(process.env.APP_URL || "http://localhost:8081");
-    await wait("Paste list");
+    await wait("Who’s playing?");
     assert.equal(await page.getByText("Load 32 players").count(), 0);
     await snap("home");
-    // Paste on Home lands on the roster preview.
-    await tap("Paste list");
+    // Paste 32 numbered names straight into the Home field; Next enables
+    // once the setup is satisfied.
     await page
-      .getByPlaceholder("One name per line")
-      .fill("1. A\n2. B\n3. C\n4. D");
-    await tap("Append");
+      .getByPlaceholder("Enter player names")
+      .fill(Array.from({ length: 32 }, (_, i) => `${i + 1}. Player ${i + 1}`).join("\n"));
+    await page.getByLabel("Remove numbering").click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
     await snap("roster");
     await tap("Clear roster");
@@ -53,18 +54,13 @@ async function smoke() {
       .click();
     await page.waitForURL((url) => url.pathname === "/");
     await wait("Who’s playing?");
-    // Single entry also lands on the roster preview.
-    await page.getByPlaceholder("Enter player names").fill("Player 1");
-    await page.getByRole("button", { name: "Add player", exact: true }).click();
-    await wait("Starting players");
-    // Add the rest through the roster add-players popup.
-    await page.getByRole("button", { name: "Add players", exact: true }).click();
+    // Enter 32 names directly on Home and continue with Next.
     await page
-      .getByPlaceholder("Enter player names — one per line")
-      .fill(Array.from({ length: 31 }, (_, i) => "Player " + (i + 2)).join("\n"));
-    await wait("31 players detected");
-    await snap("add-players");
-    await page.getByRole("button", { name: "Add players", exact: true }).last().click();
+      .getByPlaceholder("Enter player names")
+      .fill(Array.from({ length: 32 }, (_, i) => "Player " + (i + 1)).join("\n"));
+    await snap("home-filled");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await wait("Starting players");
     await page.getByText(/32 players · 4 teams/).first().waitFor();
     await page.getByText("Groups", { exact: true }).last().click();
     await tap("Save roster · 32");
@@ -74,18 +70,16 @@ async function smoke() {
     await tap("Show 26 more");
     await tap("Show fewer");
     await tap("Load 32 players");
-    // Home Shuffle teams opens the roster preview (no generation yet).
-    await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().click();
+    // Home Next (roster already valid) opens the roster preview.
+    await page.getByRole("button", { name: "Next", exact: true }).last().click();
     await wait("Starting players");
     await page.getByRole("button", { name: "Modes", exact: true }).last().click();
-    await page.getByRole("button", { name: "Both", exact: true }).last().click();
     await page.getByText("Players per team", { exact: true }).last().waitFor();
     await snap("modes");
     await page.getByRole("button", { name: "Back", exact: true }).last().click();
     await page.getByText(/32 players · 4 teams/).first().waitFor();
     await page.getByRole("button", { name: "Modes" }).first().click();
     await page.getByText("Players per team", { exact: true }).last().waitFor();
-    await page.getByRole("button", { name: "Teams", exact: true }).last().click();
     await page.waitForURL("**/modes");
     await page.goBack();
     await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().waitFor();
@@ -145,7 +139,6 @@ async function smoke() {
     assert.equal(await page.getByText("Clear roster").count(), 0);
     await tap("Settings");
     await tap("Team defaults");
-    await page.getByRole("button", { name: "Both", exact: true }).last().click();
     await wait("Number of teams");
     await page.getByText("Players per team", { exact: true }).last().waitFor();
     await snap("team-defaults");
