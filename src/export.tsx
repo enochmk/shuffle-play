@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { setStringAsync } from "expo-clipboard";
-import { Share2, ImageDown, FileText, Copy, Check } from "lucide-react-native";
+import { Share2, ImageDown, Check } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -690,9 +690,9 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
       </Card>
 
       {/* Actions */}
-      <Btn icon={FileText} disabled={!!busy} label="Export PDF" onPress={exportPdf} />
       <Row>
-        <Btn flex icon={Copy} disabled={!!busy} label="Copy text" onPress={copyText} />
+        <Btn flex disabled={!!busy} label="Export PDF" onPress={exportPdf} />
+        <Btn flex disabled={!!busy} label="Copy text" onPress={copyText} />
         <Btn flex disabled={!!busy} label="Share text" onPress={shareText} />
       </Row>
       <T size={12} color={c.muted}>

@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { ArrowLeft, Lock, Unlock, Pencil } from "lucide-react-native";
 import { Page, Card, T, Btn, Row, Field, useTheme } from "./ui";
 import { colors, type Player } from "./draw";
@@ -197,13 +197,13 @@ export function TeamDetailScreen({
           />
         ))}
         {!players.length && <T color={c.muted}>No players yet.</T>}
-        {movingName && canMoveHere && (
-          <Btn label="Move here" onPress={onMoveHere} />
-        )}
       </Card>
-      <View>
-        <Btn label="Back to all teams" icon={ArrowLeft} onPress={onBack} />
-      </View>
+      <Row>
+        <Btn flex label="Back to all teams" icon={ArrowLeft} onPress={onBack} />
+        {movingName && canMoveHere && (
+          <Btn flex primary label="Move here" onPress={onMoveHere} />
+        )}
+      </Row>
     </Page>
   );
 }
