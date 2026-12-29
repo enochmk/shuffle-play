@@ -160,9 +160,15 @@ test("match date/time display format", () => {
 });
 
 test("new draws get a dated title by default", () => {
-  assert.equal(datedMatchTitle("Matchday", "2026-12-30"), "Wednesday Match day - 30/12/2026");
-  assert.equal(datedMatchTitle("", "2026-12-30"), "Wednesday Match day - 30/12/2026");
-  assert.equal(datedMatchTitle("Saturday league", "2026-12-30"), "Saturday league - 30/12/2026");
+  assert.equal(datedMatchTitle("Matchday", "2026-12-27"), "Sunday Match day - 27/12");
+  assert.equal(datedMatchTitle("Matchday", "2026-12-30"), "Wednesday Match day - 30/12");
+  assert.equal(datedMatchTitle("", "2026-12-30"), "Wednesday Match day - 30/12");
+  assert.equal(datedMatchTitle("Saturday league", "2026-12-30"), "Saturday league - 30/12");
+  assert.equal(
+    datedMatchTitle("Wednesday Match day - 30/12", "2026-12-30"),
+    "Wednesday Match day - 30/12",
+  );
+  // Legacy DD/MM/YYYY titles are already dated too.
   assert.equal(
     datedMatchTitle("Wednesday Match day - 30/12/2026", "2026-12-30"),
     "Wednesday Match day - 30/12/2026",
@@ -170,7 +176,7 @@ test("new draws get a dated title by default", () => {
   // No match date set: today is used.
   assert.equal(
     datedMatchTitle("Matchday", "", new Date(2026, 11, 30, 12)),
-    "Wednesday Match day - 30/12/2026",
+    "Wednesday Match day - 30/12",
   );
 });
 
