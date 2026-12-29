@@ -1,23 +1,20 @@
 import { Kit } from "./kit";
 import { appName } from "./brand";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { View, Pressable } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Shuffle,
   ClipboardList,
   Users,
   Plus,
-  CheckCircle2,
-  Circle,
-  Pencil,
-  Trash2,
   SlidersHorizontal,
+  ArrowRight,
 } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import { Page, T, Btn, Row, Field, Sheet, Card, useTheme, Toggle } from "./ui";
 import { uid, useApp, confirmAction, notice } from "./state";
-import { parse, plan, type Player } from "./draw";
+import { isFinalized, parse, plan } from "./draw";
 
 function EmptyRoster() {
   return (
@@ -47,159 +44,61 @@ function EmptyRoster() {
   );
 }
 
-const PlayerRow = memo(function PlayerRow({
-  a,
-  brand,
+function SetupRow({
+  label,
+  value,
   muted,
-  ink,
-  onToggle,
-  onEdit,
-  onRemove,
 }: {
-  a: Player;
-  brand: string;
+  label: string;
+  value: string;
   muted: string;
-  ink: string;
-  onToggle: (a: Player) => void;
-  onEdit: (a: Player) => void;
-  onRemove: (a: Player) => void;
 }) {
   return (
     <Row>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: !a.out }}
-        style={({ pressed }) => ({
-          flex: 1,
-          minHeight: 44,
-          justifyContent: "center",
-          opacity: pressed ? 0.55 : 1,
-        })}
-        onPress={() => onToggle(a)}
-      >
-        <Row>
-          {a.out ? <Circle color={muted} /> : <CheckCircle2 color={brand} />}
-          <T flex bold color={a.out ? muted : ink}>
-            {a.name}
-          </T>
-        </Row>
-      </Pressable>
-      <Btn
-        quiet
-        only
-        label={"Edit " + a.name}
-        icon={Pencil}
-        onPress={() => onEdit(a)}
-      />
-      <Btn
-        quiet
-        danger
-        only
-        label={"Remove " + a.name}
-        icon={Trash2}
-        onPress={() => onRemove(a)}
-      />
+      <T flex color={muted}>
+        {label}
+      </T>
+      <T bold>{value}</T>
     </Row>
   );
-});
+}
+
 export function Home() {
-  const { data, patch, generate } = useApp(),
+  const { data, patch } = useApp(),
     { players, config } = data,
     c = useTheme(),
     router = useRouter();
   const [name, input] = useState(""),
     [sheet, open] = useState(""),
     [bulk, paste] = useState(""),
-    [removeNumbering, setRemoveNumbering] = useState(false),
-    [query, search] = useState(""),
-    [edit, rename] = useState("");
-  const n = players.filter((p) => !p.out).length,
+    [removeNumbering, setRemoveNumbering] = useState(false);
+  const n = players.filter((player) => !player.out).length,
     p = plan(n, config),
     names = parse(bulk, removeNumbering),
     entries = parse(name, false);
-  const visiblePlayers = players.filter((a) =>
-    a.name.toLowerCase().includes(query.toLowerCase()),
-  );
-  const missing = p.minimum - n;
-  const attendance =
-    n +
-    " playing" +
-    (players.length > n ? " · " + (players.length - n) + " absent" : "");
-  const hint =
-    missing > 0
-      ? (players.length ? "Need " : "Add at least ") +
-        missing +
-        (players.length ? " more" : "") +
-        (missing === 1 ? " player" : " players")
-      : attendance;
-  const setup =
-    config.mode === "Both"
-      ? config.count + " teams of " + config.size
-      : config.mode === "Size"
-        ? config.size + " per team"
-        : config.count + " teams";
-  const summary =
-    p.error ||
-    p.count +
-      " teams of " +
-      Array.from(new Set(p.sizes)).reverse().join("–") +
-      (p.bench ? " · " + p.bench + " subs" : "");
-  const playersRef = useRef(players);
-  const configRef = useRef(config);
-  useEffect(() => {
-    playersRef.current = players;
-    configRef.current = config;
-  });
-  const togglePlayer = useCallback(
-    (a: Player) =>
-      patch({
-        players: playersRef.current.map((v) =>
-          v === a ? { ...v, out: !v.out } : v,
-        ),
-      }),
-    [patch],
-  );
-  const editPlayer = useCallback((a: Player) => {
-    rename(a.name);
-    open(a.id);
-  }, []);
-  const removePlayer = useCallback(
-    (a: Player) =>
-      patch({
-        players: playersRef.current.filter((v) => v !== a),
-        config: {
-          ...configRef.current,
-          rules: configRef.current.rules.filter(
-            (r) => r.a !== a.id && r.b !== a.id,
-          ),
-        },
-      }),
-    [patch],
-  );
-  function add(list: string[], replace = false, id = "") {
-    list = list.map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const sizes = [...new Set(p.sizes)].reverse().join("–");
+  const draft = data.current && !isFinalized(data.current) ? data.current : null;
+
+  function add(list: string[], replace = false) {
+    list = list.map((name) => name.replace(/\s+/g, " ").trim()).filter(Boolean);
     if (!list.length) return;
-    const base = replace ? [] : players,
-      seen = new Set(
-        base.filter((a) => a.id !== id).map((a) => a.name.toLowerCase()),
-      );
+    const base = replace ? [] : players;
+    const seen = new Set(base.map((a) => a.name.toLowerCase()));
     const duplicate = list.some((a) => {
-      let key = a.toLowerCase();
+      const key = a.toLowerCase();
       if (seen.has(key)) return true;
       seen.add(key);
       return false;
     });
     const apply = () => {
       patch({
-        players: id
-          ? base.map((a) => (a.id === id ? { ...a, name: list[0] } : a))
-          : [...base, ...list.map((name) => ({ id: uid(), name }))],
+        players: [...base, ...list.map((name) => ({ id: uid(), name }))],
         ...(replace ? { config: { ...config, rules: [] } } : {}),
       });
       input("");
       paste("");
-      search("");
       open("");
+      router.push("/roster");
     };
     if (duplicate || (replace && players.length))
       confirmAction(
@@ -212,36 +111,9 @@ export function Home() {
     else apply();
   }
   const close = () => open("");
+
   return (
-    <Page
-      title={appName}
-      footer={
-        <>
-          <Row>
-            <View style={{ flex: 1, gap: 4 }}>
-              <T bold size={16}>
-                {p.error ? setup : summary}
-              </T>
-              <T color={c.muted} size={13}>
-                {hint}
-              </T>
-            </View>
-            <Btn
-              label="Modes"
-              icon={SlidersHorizontal}
-              onPress={() => router.push("/modes")}
-            />
-          </Row>
-          <Btn
-            label="Shuffle teams"
-            icon={Shuffle}
-            primary
-            disabled={!!p.error}
-            onPress={() => generate()}
-          />
-        </>
-      }
-    >
+    <Page title={appName}>
       <Card
         style={
           players.length
@@ -312,55 +184,118 @@ export function Home() {
           />
         </Row>
       </Card>
+
+      {!!draft && (
+        <Card
+          style={{
+            backgroundColor: c.starterBg,
+            borderColor: c.starterBorder,
+          }}
+        >
+          <T bold color={c.starterFg}>
+            Unfinished draw
+          </T>
+          <Btn
+            flex
+            primary
+            icon={ArrowRight}
+            label={
+              draft.stage === "substitutes"
+                ? "Continue to substitutes"
+                : "Continue draw"
+            }
+            onPress={() =>
+              router.push(draft.stage === "substitutes" ? "/substitutes" : "/starters")
+            }
+          />
+        </Card>
+      )}
+
       {!!players.length && (
         <>
-          <Row>
-            <T size={20} bold flex>
-              Players · {players.length}
-            </T>
-            <Btn
-              label="Clear"
-              icon={Trash2}
-              danger
-              quiet
-              onPress={() =>
-                confirmAction("Clear the roster?", () => {
-                  patch({
-                    players: [],
-                    config: data.prefs.defaults,
-                    title: "Matchday",
-                    matchDate: "",
-                  });
-                  search("");
-                })
+          <Card style={{ gap: 10 }}>
+            <Row>
+              <T bold size={18} flex>
+                Team setup
+              </T>
+              <Btn
+                label="Modes"
+                icon={SlidersHorizontal}
+                onPress={() => router.push("/modes")}
+              />
+            </Row>
+            <SetupRow
+              label="Team generation"
+              muted={c.muted}
+              value={
+                config.mode +
+                (data.prefs.quick ? " · Quick Mode" : " · Advanced")
               }
             />
-          </Row>
-          <Field
-            placeholder="Search players"
-            value={query}
-            onChangeText={search}
-          />
-          <Card style={{ gap: 4, paddingVertical: 8 }}>
-            {!visiblePlayers.length && (
-              <T color={c.muted}>No matching players</T>
-            )}
-            {visiblePlayers.map((a) => (
-              <PlayerRow
-                key={a.id}
-                a={a}
-                brand={c.brand}
-                muted={c.muted}
-                ink={c.ink}
-                onToggle={togglePlayer}
-                onEdit={editPlayer}
-                onRemove={removePlayer}
-              />
-            ))}
+            <SetupRow
+              label="Teams"
+              muted={c.muted}
+              value={String(p.count || config.count)}
+            />
+            <SetupRow
+              label="Players per team"
+              muted={c.muted}
+              value={p.sizes.length ? sizes : String(config.size)}
+            />
+            <SetupRow
+              label="Extra players"
+              muted={c.muted}
+              value={
+                config.bench
+                  ? "Bench · " + p.bench + " substitutes"
+                  : "Distribute"
+              }
+            />
+            <SetupRow label="Team names" muted={c.muted} value={config.naming} />
           </Card>
+
+          <Card style={{ gap: 6 }}>
+            <T bold size={17}>
+              {n} {n === 1 ? "player" : "players"} available
+            </T>
+            {p.error ? (
+              <>
+                <T bold color={c.benchFg}>
+                  {p.error}
+                </T>
+                {p.minimum > n && (
+                  <T color={c.muted}>
+                    {p.minimum - n} more{" "}
+                    {p.minimum - n === 1 ? "player" : "players"} needed for{" "}
+                    {config.count} teams of {config.size}
+                  </T>
+                )}
+              </>
+            ) : (
+              <T color={c.muted}>
+                {p.count} teams × {sizes} · {n - p.bench} starters
+                {p.bench ? " · " + p.bench + " substitutes" : ""}
+              </T>
+            )}
+          </Card>
+
+          <Btn
+            primary
+            flex
+            icon={Shuffle}
+            label="Shuffle teams"
+            disabled={!!p.error}
+            onPress={() => router.push("/roster")}
+          />
+          {!!p.error && (
+            <T color={c.muted}>
+              Review the roster to see who is present before generating teams.
+            </T>
+          )}
         </>
       )}
-      {sheet === "paste" ? (
+
+      {sheet === "paste" && (
         <Sheet title="Paste players" close={close}>
           <Btn
             icon={ClipboardList}
@@ -387,7 +322,6 @@ export function Home() {
               value={removeNumbering}
               onValueChange={(v) => {
                 setRemoveNumbering(v);
-                // Rewrite the pasted text itself, not just the preview.
                 if (v) paste(parse(bulk, true).join("\n"));
               }}
             />
@@ -408,18 +342,7 @@ export function Home() {
             />
           </Row>
         </Sheet>
-      ) : sheet ? (
-        <Sheet title="Edit player" close={close}>
-          <T bold>Player name</T>
-          <Field placeholder="Player name" value={edit} onChangeText={rename} />
-          <Btn
-            primary
-            label="Save"
-            disabled={!edit.trim()}
-            onPress={() => add([edit.trim()], false, sheet)}
-          />
-        </Sheet>
-      ) : null}
+      )}
     </Page>
   );
 }

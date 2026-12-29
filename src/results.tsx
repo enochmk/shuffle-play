@@ -1,5 +1,6 @@
+import { ClearRosterSheet } from "./clearRoster";
 import { useShake } from "./use-shake";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
 import { useState, useEffect, useCallback } from "react";
@@ -19,11 +20,29 @@ import {
   summarizeReshuffle,
   type ReshuffleSummary,
 } from "./partial";
-import type { Player, Session, Team } from "./draw";
+import { isFinalized, type Player, type Session, type Team } from "./draw";
 import { formatMatchDateTime } from "./shareCore";
-export function Results({ s }: { s: Session }) {
-  const { generate, partial, patch, save, data, reveal, show, back, previous } =
-      useApp(),
+export function Results({
+  s,
+  final,
+}: {
+  s: Session;
+  final?: boolean;
+}) {
+  const {
+    generate,
+    partial,
+    patch,
+    save,
+    acceptStarters,
+    data,
+    reveal,
+    show,
+    back,
+    previous,
+  } = useApp(),
+    router = useRouter(),
+    isFinal = final ?? isFinalized(s),
     c = useTheme(),
     reduced = useReducedMotion();
   const [fixtures, display] = useState(false);
@@ -33,6 +52,7 @@ export function Results({ s }: { s: Session }) {
     [chosen, pick] = useState(""),
     [undo, remember] = useState<Session>(),
     [share, exporting] = useState(false),
+    [clearing, setClearing] = useState(false),
     [partialOpen, setPartialOpen] = useState(false),
     [selectedIds, setSelectedIds] = useState<string[]>([]),
     [includeSubs, setIncludeSubs] = useState(false),
@@ -55,22 +75,25 @@ export function Results({ s }: { s: Session }) {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         // Close the topmost sheet first; never navigate away under a modal.
         if (share) exporting(false);
-        else if (partialOpen) setPartialOpen(false);
+        else if (!isFinal && partialOpen) setPartialOpen(false);
         else if (changesOpen) setChangesOpen(false);
         else if (fixtures) display(false);
-        else if (detail >= 0) setDetail(-1);
+        else if (!isFinal && detail >= 0) setDetail(-1);
+        else if (isFinal) return false;
         else back();
         return true;
       });
       return () => sub.remove();
-    }, [back, share, partialOpen, changesOpen, fixtures, detail]),
+    }, [back, share, partialOpen, changesOpen, fixtures, detail, isFinal]),
   );
   const reshuffle = useCallback(() => generate(s), [generate, s]);
   useShake(
     data.prefs.shake &&
+      !isFinal &&
       !reveal &&
       !fixtures &&
       !share &&
+      !clearing &&
       !partialOpen &&
       detail < 0 &&
       !chosen,
@@ -80,7 +103,7 @@ export function Results({ s }: { s: Session }) {
     locked = lockedTeamIds(s),
     quick = data.prefs.quick,
     summary: ReshuffleSummary | undefined =
-      !summaryOff && s.reshuffle && previous
+      !isFinal && !summaryOff && s.reshuffle && previous
         ? summarizeReshuffle(previous, s)
         : undefined,
     movedIds = new Set(summary?.moved.map((m) => m.id) ?? []);
@@ -103,9 +126,26 @@ export function Results({ s }: { s: Session }) {
   const from = all.findIndex((t) => t.players.some((p) => p.id === chosen)),
     moving = all[from]?.players.find((p) => p.id === chosen);
   function change(next: Session) {
+    if (isFinal) return;
     remember(s);
-    save(next);
+    // Any manual edit after acceptance invalidates it; re-accept to continue.
+    save({
+      ...next,
+      startersAccepted: false,
+      substitutesAccepted: false,
+      stage: next.stage === "finalized" ? "finalized" : "starters",
+    });
     pick("");
+  }
+  function onAcceptStarters() {
+    // Already accepted: reviewing starters must not reshuffle the bench.
+    if (s.startersAccepted && s.bench.length) {
+      router.push("/substitutes");
+      return;
+    }
+    const stage = acceptStarters();
+    if (stage === "finalized") router.replace("/results");
+    else if (stage === "substitutes") router.push("/substitutes");
   }
   function move(i: number, other?: string) {
     if (!moving) return;
@@ -127,6 +167,9 @@ export function Results({ s }: { s: Session }) {
   }
   function applyMove(i: number, other?: string) {
     if (!moving) return;
+    // Starter stage edits never change substitute membership.
+    if (from >= s.teams.length || i >= s.teams.length)
+      return notice("Substitutes are ordered separately. Move players between starting teams only.");
     const target = all[i].players.find((p) => p.id === other);
     if (!target && from < s.teams.length && all[from].players.length === 1)
       return notice("A team needs at least one player.");
@@ -155,9 +198,9 @@ export function Results({ s }: { s: Session }) {
     if (moving) move(detail, p.id);
     else pick(p.id);
   }
-  if (reveal && !reduced)
+  if (reveal && !reduced && !isFinal)
     return (
-      <Reveal teams={s.teams} substitutes={s.bench.length} done={() => show(false)} />
+      <Reveal teams={s.teams} substitutes={0} done={() => show(false)} />
     );
   function openDetail(i: number) {
     rename(all[i]?.name ?? s.title);
@@ -188,19 +231,6 @@ export function Results({ s }: { s: Session }) {
       () => patch({ current: null }),
     );
   }
-  function clearRoster() {
-    confirmAction(
-      "Clear the roster and start over? Saved draws in History are not affected.",
-      () =>
-        patch({
-          players: [],
-          current: null,
-          title: "Matchday",
-          matchDate: "",
-          config: data.prefs.defaults,
-        }),
-    );
-  }
   function runPartial() {
     const go = () => {
       const next = partial(s, selectedIds, {
@@ -221,7 +251,7 @@ export function Results({ s }: { s: Session }) {
       );
     else go();
   }
-  if (detail >= 0) {
+  if (!isFinal && detail >= 0) {
     const t = all[detail],
       isSubs = detail >= s.teams.length;
     return (
@@ -274,7 +304,28 @@ export function Results({ s }: { s: Session }) {
           captainName: t.players.find((x) => x.id === t.captain)?.name,
           locked: i < s.teams.length ? locked.includes(ids[i]) : undefined,
           isSubs: i >= s.teams.length,
+          players: t.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            captain: p.id === t.captain,
+          })),
         }))}
+        readOnly={isFinal}
+        hideSave={!isFinal}
+        confirmed={isFinal}
+        acceptLabel={
+          s.startersAccepted
+            ? "Continue to substitutes"
+            : "Accept starting teams"
+        }
+        onAccept={isFinal ? undefined : onAcceptStarters}
+        onBack={() =>
+          isFinal
+            ? router.canGoBack()
+              ? router.back()
+              : router.replace("/")
+            : router.replace("/roster")
+        }
         movingName={moving?.name}
         hasUndo={!!undo}
         hasPrevious={!!previous}
@@ -282,6 +333,11 @@ export function Results({ s }: { s: Session }) {
         saved={data.history.some((h) => h.id === s.id)}
         notice={
           <>
+            {!isFinal && (
+              <T color={c.muted} size={13}>
+                ● Starters ○ Bench ○ Final
+              </T>
+            )}
             {s.matchDate && (
               <T color={c.brand} bold>
                 Match · {formatMatchDateTime(s.matchDate, data.prefs.matchTime)}
@@ -336,8 +392,9 @@ export function Results({ s }: { s: Session }) {
         onRenameDraw={(title) => change({ ...s, title })}
         onSaveHistory={() => save(s, true)}
         onNewDraw={startOver}
-        onClearRoster={clearRoster}
+        onClearRoster={() => setClearing(true)}
       />
+      {clearing && <ClearRosterSheet close={() => setClearing(false)} />}
       {fixtures && <Matches s={s} close={() => display(false)} />}
       {partialOpen && (
         <Sheet title="Partial reshuffle" close={() => setPartialOpen(false)}>

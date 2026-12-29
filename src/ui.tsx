@@ -26,6 +26,12 @@ export const light = {
   line: "#dce5df",
   brand: "#087451",
   soft: "#e1f5e9",
+  starterBg: "#ECFDF3",
+  starterFg: "#087F56",
+  starterBorder: "#A7E8C4",
+  benchBg: "#FFF1F1",
+  benchFg: "#B42318",
+  benchBorder: "#FECDCA",
   dark: false,
 };
 export const night = {
@@ -36,6 +42,12 @@ export const night = {
   line: "#32473e",
   brand: "#6ee7b7",
   soft: "#204736",
+  starterBg: "#102D20",
+  starterFg: "#6EE7B7",
+  starterBorder: "#245D42",
+  benchBg: "#321B1D",
+  benchFg: "#FDA29B",
+  benchBorder: "#71363B",
   dark: true,
 };
 export const Theme = createContext(light);
@@ -131,10 +143,9 @@ export function Btn({
   flex?: boolean;
 }) {
   let c = useTheme(),
-    color = danger
-      ? c.dark
-        ? "#ffa79a"
-        : "#b33228"
+    destructive = c.dark ? "#ffa79a" : "#b33228",
+    color = danger && !primary
+      ? destructive
       : primary
         ? c.dark
           ? "#09231c"
@@ -154,7 +165,9 @@ export function Btn({
         minWidth: 44,
         paddingHorizontal: only ? 4 : quiet ? 6 : 12,
         borderRadius: 14,
-        backgroundColor: primary ? c.brand : quiet ? "transparent" : c.soft,
+        backgroundColor: primary
+          ? danger ? destructive : c.brand
+          : quiet ? "transparent" : c.soft,
         opacity: disabled ? 0.45 : pressed ? 0.65 : 1,
         flexDirection: "row",
         alignItems: "center",
