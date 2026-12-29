@@ -6,7 +6,7 @@ Give a pitch-side organiser a fair way to paste 32 names, pick four teams of eig
 
 ## Experience
 
-Open directly on Shuffle. Four bottom tabs lead to Shuffle, Groups, History and Settings. Keep configuration and draw reachable while scrolling. Use bold typography, generous touch targets, rounded surfaces, a shuffle icon with player dots, green accents and distinct labelled team colours. Support system, light and dark appearances. Base light colours are #F6F8F7, #FFFFFF, #087F56 and #101816. Dark equivalents are #0C1110, #161D1B, #34D399 and #F4F7F5.
+Open directly on Home. Four bottom tabs lead to Home, Groups, History and Settings. Keep configuration and draw reachable while scrolling. Use bold typography, generous touch targets, rounded surfaces, a shuffle icon with player dots, green accents and distinct labelled team colours. Support system, light and dark appearances. Base light colours are #F6F8F7, #FFFFFF, #087F56 and #101816. Dark equivalents are #0C1110, #161D1B, #34D399 and #F4F7F5.
 
 ### From roster to result
 

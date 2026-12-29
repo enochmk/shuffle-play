@@ -96,7 +96,7 @@ than claiming it passed when it was not run.
 - Keep the fast default path: paste/import names → set teams/size → shuffle →
   share, reachable in under 30 seconds. Advanced features (rules, balancing,
   fixtures) must not complicate the default draw. Random mode stays default.
-- Four bottom tabs: Shuffle, Groups, History, Settings. System/light/dark
+- Four bottom tabs: Home, Groups, History, Settings. System/light/dark
   themes; use the `ui.tsx` tokens (light `#F6F8F7`/`#FFFFFF`/`#087F56`/
   `#101816`, dark `#0C1110`/`#161D1B`/`#34D399`/`#F4F7F5`). Support reduced
   motion, larger text, generous touch targets, and long names/large rosters.

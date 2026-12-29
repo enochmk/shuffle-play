@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Tabs } from "expo-router";
-import { Shuffle, Users, History, Settings } from "lucide-react-native";
+import { House, Users, History, Settings } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { Provider } from "../state";
 import { useTheme } from "../ui";
 const tabs = [
-  { name: "(shuffle)", title: "Shuffle", Icon: Shuffle },
+  { name: "(shuffle)", title: "Home", Icon: House },
   { name: "groups", title: "Groups", Icon: Users },
   { name: "history", title: "History", Icon: History },
   { name: "settings", title: "Settings", Icon: Settings },
