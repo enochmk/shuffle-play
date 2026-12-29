@@ -1,4 +1,4 @@
-import { Switch, Linking } from "react-native";
+import { Switch, Linking, Platform } from "react-native";
 import { Page, T, Row, Card, Choices, Btn, useTheme } from "./ui";
 import { useApp, initial, notice, confirmAction } from "./state";
 import { backup, restore } from "./files";
@@ -13,7 +13,7 @@ export function Preferences() {
     patch({ prefs: { ...p, ...v } });
   }
   function toggle(
-    k: "motion" | "sound" | "haptics" | "auto" | "branding" | "date",
+    k: "shake" | "motion" | "sound" | "haptics" | "auto" | "branding" | "date",
     label: string,
   ) {
     return (
@@ -60,6 +60,7 @@ export function Preferences() {
         <T bold size={19}>
           Draw preferences
         </T>
+        {Platform.OS !== "web" && toggle("shake", "Shake to reshuffle")}
         {toggle("motion", "Animated reveal")}
         {toggle("sound", "Sound effects")}
         {toggle("haptics", "Haptics")}

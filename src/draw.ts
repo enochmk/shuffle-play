@@ -40,6 +40,7 @@ export type Session = {
   config: Config;
   teams: Team[];
   bench: Player[];
+  previousId?: string;
   star?: boolean;
   competition?: import("./games").Competition;
 };

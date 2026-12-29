@@ -37,6 +37,7 @@ const session = z.object({
   config,
   teams: z.array(team).min(2),
   bench: players,
+  previousId: str.optional(),
   star: flag.optional(),
   competition: z
     .object({
@@ -56,6 +57,7 @@ export const schema = z.object({
   prefs: z.object({
     theme: str,
     accent: str,
+    shake: flag.default(true),
     motion: flag,
     haptics: flag,
     sound: flag,

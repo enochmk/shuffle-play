@@ -1,3 +1,4 @@
+import { previousDraw } from "./reshuffle";
 import React, { createContext, useContext, useState, useRef } from "react";
 import { Alert, Platform, useColorScheme, Text } from "react-native";
 import * as Crypto from "expo-crypto";
@@ -30,6 +31,7 @@ export const initial = {
   prefs: {
     theme: "System",
     accent: "Green",
+    shake: true,
     motion: true,
     haptics: true,
     sound: false,
@@ -42,13 +44,24 @@ export const initial = {
 };
 export type Data = typeof initial;
 function useModel() {
-  const [data, set] = useState<Data>(
-    () => JSON.parse(read() || "null") ?? initial,
-  );
+  const [data, set] = useState<Data>(() => {
+    const stored = JSON.parse(read() || "null");
+    return stored
+      ? { ...stored, prefs: { ...initial.prefs, ...stored.prefs } }
+      : initial;
+  });
   const [failure, fail] = useState(false);
   const [reveal, show] = useState(false);
   const latest = useRef(data);
+  const [temporary, setTemporary] = useState<Session[]>([]);
+  const previous = previousDraw(data.current, data.history, temporary);
+  function back() {
+    show(false);
+    patch({ current: previous ?? null });
+    if (previous) setTemporary(temporary.filter((t) => t.id !== previous.id));
+  }
   function patch(v: Partial<Data>) {
+    if (v.current === null || v.version !== undefined) setTemporary([]);
     const next = { ...latest.current, ...v };
     latest.current = next;
     set(next);
@@ -87,11 +100,16 @@ function useModel() {
           return buf[index++];
         }),
       );
+      const id = uid();
+      if (previous && !data.history.some((h) => h.id === previous.id)) {
+        setTemporary((old) => [previous, ...old].slice(0, 50));
+      }
       save({
+        previousId: previous?.id,
         ...result,
         title: previous?.title ?? data.title,
         config,
-        id: uid(),
+        id,
         date: Date.now(),
       });
       show(data.prefs.motion);
@@ -99,7 +117,7 @@ function useModel() {
       notice(String(e));
     }
   }
-  return { data, patch, generate, save, reveal, show, failure };
+  return { data, patch, generate, save, reveal, show, failure, previous, back };
 }
 const Context = createContext<ReturnType<typeof useModel>>(null!);
 export const useApp = () => useContext(Context);

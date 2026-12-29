@@ -1,8 +1,17 @@
+import { useShake } from "./use-shake";
+import { useFocusEffect } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { View, Pressable, BackHandler } from "react-native";
-import { Pencil, Shuffle, Undo2, Share2, ArrowLeft } from "lucide-react-native";
+import {
+  Pencil,
+  Shuffle,
+  Undo2,
+  Share2,
+  ArrowLeft,
+  Users,
+} from "lucide-react-native";
 import Animated, {
   FadeInDown,
   useReducedMotion,
@@ -39,7 +48,8 @@ function Reveal({ done }: { done: () => void }) {
   );
 }
 export function Results({ s }: { s: Session }) {
-  const { generate, patch, save, data, reveal, show } = useApp(),
+  const { generate, patch, save, data, reveal, show, back, previous } =
+      useApp(),
     c = useTheme(),
     reduced = useReducedMotion();
   const [fixtures, display] = useState(false);
@@ -58,14 +68,23 @@ export function Results({ s }: { s: Session }) {
   useEffect(() => {
     if (data.prefs.haptics) Haptics.selectionAsync().catch(() => {});
     if (data.prefs.sound) sound.play();
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      patch({ current: null });
-      return true;
-    });
-    return () => sub.remove();
     // Feedback only when opening a draw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [back]),
+  );
+  const reshuffle = useCallback(() => generate(s), [generate, s]);
+  useShake(
+    data.prefs.shake && !reveal && !fixtures && !share && edit < 0 && !chosen,
+    reshuffle,
+  );
   if (reveal && !reduced) return <Reveal done={() => show(false)} />;
   const all: Team[] = [
     ...s.teams,
@@ -127,7 +146,7 @@ export function Results({ s }: { s: Session }) {
           />
           <Btn
             label="Roster"
-            icon={ArrowLeft}
+            icon={Users}
             onPress={() => patch({ current: null })}
           />
         </Row>
@@ -139,12 +158,15 @@ export function Results({ s }: { s: Session }) {
             primary
             label="Shuffle again"
             icon={Shuffle}
-            onPress={() => generate(s)}
+            onPress={reshuffle}
           />
           <Btn label="Share" icon={Share2} onPress={() => exporting(true)} />
         </Row>
       }
     >
+      {previous && (
+        <Btn label="Previous shuffle" icon={ArrowLeft} onPress={back} />
+      )}
       <T bold>
         {all.reduce((n, t) => n + t.players.length, 0)} players ·{" "}
         {s.teams.length} teams · {s.bench.length} subs

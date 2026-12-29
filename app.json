@@ -23,6 +23,10 @@
       "expo-router",
       "expo-sqlite",
       [
+        "expo-sensors",
+        { "motionPermission": "Detect when you shake your phone to reshuffle teams." }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": false,
