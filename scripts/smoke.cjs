@@ -16,6 +16,15 @@ async function smoke() {
       page.getByRole("button", { name: "Close", exact: true }).last().click();
     const wait = (name) =>
       page.getByText(name, { exact: true }).first().waitFor();
+    const sameRow = async (...names) => {
+      const boxes = await Promise.all(names.map((name) =>
+        page.getByRole("button", { name, exact: true }).last().boundingBox(),
+      ));
+      for (const box of boxes) {
+        assert.ok(box && box.x >= 0 && box.x + box.width <= page.viewportSize().width + 1);
+        assert.ok(Math.abs(box.y - boxes[0].y) < 1);
+      }
+    };
     const snap = async (name) => {
       if (process.env.SHOTS) {
         await page.waitForTimeout(700);
@@ -68,6 +77,7 @@ async function smoke() {
     await page.getByLabel("Remove numbering").click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
+    await sameRow("Clear roster", "Shuffle teams");
     await snap("roster");
     await tap("Clear roster");
     await wait("Clear roster?");
@@ -126,6 +136,12 @@ async function smoke() {
     await page.getByText(/Match ·/).first().waitFor();
     await page.getByText(/32 players · 4 teams · 0 subs/).first().waitFor();
     await wait("Accept starting teams");
+    await sameRow("Clear roster", "Shuffle again", "Accept starting teams");
+    assert.equal(await page.getByText("New draw", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Clear roster", exact: true }).last().click();
+    await wait("Clear roster?");
+    await tap("Cancel");
+    await page.getByText("Clear roster?").waitFor({ state: "detached" });
     await snap("starters");
     await page.getByRole("button", { name: "Edit draw name" }).click();
     await page.getByPlaceholder("Draw name").fill("Saturday league");
@@ -157,6 +173,8 @@ async function smoke() {
     console.log("Edit, accept, read-only final and score passed");
     await tap("Share teams");
     await wait("Save PNG");
+    await sameRow("Share PNG", "Save PNG");
+    await sameRow("Export PDF", "Copy text", "Share text");
     await snap("share");
     const file = page.waitForEvent("download");
     await tap("Save PNG");
