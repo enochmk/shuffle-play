@@ -224,7 +224,8 @@ export function Field(p: TextInputProps) {
         {
           minWidth: 0,
           minHeight: 48,
-          padding: 12,
+          padding: 14,
+          paddingHorizontal: 16,
           borderWidth: 1,
           borderColor: c.line,
           borderRadius: 14,
@@ -450,12 +451,15 @@ export function Step({
   set,
   min = 1,
   max = 999,
+  inline = false,
 }: {
   title: string;
   n: number;
   set: (v: number) => void;
   min?: number;
   max?: number;
+  // Label left, value/stepper right (used on the Modes screen).
+  inline?: boolean;
 }) {
   let [draft, edit] = useState<string>();
   const controls = (
@@ -468,7 +472,11 @@ export function Step({
       />
       <Field
         accessibilityLabel={title}
-        style={{ flex: 1, width: 0, textAlign: "center" }}
+        style={
+          inline
+            ? { width: 64, textAlign: "center" }
+            : { flex: 1, width: 0, textAlign: "center" }
+        }
         keyboardType="number-pad"
         inputMode="numeric"
         maxLength={String(max).length}
@@ -489,6 +497,15 @@ export function Step({
       />
     </Row>
   );
+  if (inline)
+    return (
+      <Row>
+        <T bold flex>
+          {title}
+        </T>
+        {controls}
+      </Row>
+    );
   return (
     <View style={{ gap: 8 }}>
       <T bold>{title}</T>

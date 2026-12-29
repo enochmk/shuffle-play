@@ -36,12 +36,14 @@ export function Setup({
   return (
     <View style={{ gap: 18 }}>
       <Step
+        inline
         title="Number of teams"
         min={2}
         n={config.count}
         set={(count) => set({ ...config, mode: "Both", count })}
       />
       <Step
+        inline
         title="Players per team"
         n={config.size}
         set={(size) => set({ ...config, mode: "Both", size })}
