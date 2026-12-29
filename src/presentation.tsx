@@ -127,7 +127,8 @@ export function PresentationScreen({
                 icon={Shuffle}
                 onPress={onShuffleAgain}
               />
-              <Btn label="Share" icon={Share2} onPress={onShare} />
+              {/* No sharing before acceptance: the draw is not official yet. */}
+              {!onAccept && <Btn label="Share" icon={Share2} onPress={onShare} />}
             </Row>
             {!!onAccept && (
               <Btn flex primary label={acceptLabel ?? "Accept"} onPress={onAccept} />
