@@ -178,7 +178,7 @@ export function Home() {
           },
         });
       }
-      router.push("/roster");
+      router.navigate("/roster");
     };
     if (duplicate)
       confirmAction("Keep duplicate names as separate players?", apply, "Keep both");
@@ -346,7 +346,7 @@ export function Home() {
                 : "Continue draw"
             }
             onPress={() =>
-              router.push(
+              router.navigate(
                 draft.stage === "substitutes" ? "/substitutes" : "/starters",
               )
             }

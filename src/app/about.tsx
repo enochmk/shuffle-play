@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { Image, View, Linking, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -102,6 +103,7 @@ export default function About() {
           </Pressable>
         ))}
       </Card>
+      <T color={c.muted}>ShufflePlay {Constants.expoConfig?.version}</T>
     </Page>
   );
 }

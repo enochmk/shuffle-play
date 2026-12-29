@@ -12,6 +12,8 @@ by [Enoch Klufio](https://github.com/enochmk) ([@enochmk](https://github.com/eno
 <img width="31%" src="docs/screenshots/dark.png" alt="Settings in dark mode">
 </p>
 
+The [1.0.2 alpha 1 Android APK](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) is available for testing. Check the installed version under **Settings → About**.
+
 ## Your first draw
 
 Tap **Help** in the top-right corner of Home for a quick walkthrough.
@@ -27,7 +29,7 @@ Confirmations and notices follow the app theme. In **Share teams**, use **Add ki
 
 ## Reshuffling
 
-Shake your phone on the starting-teams screen or tap **Shuffle again** to redraw only the starters; on the substitute screen it reassigns only substitutes. Shake is disabled on the final result and in History. Tap **Previous shuffle** to return to the exact earlier teams, edits and scores. Android Back also steps through these draws. Unfinished draws resume from Home after a restart without entering History; with automatic saving off, up to 50 unsaved previous draws remain in memory until you leave the roster or close the app.
+Shake your phone on the starting-teams screen or tap **Shuffle again** to redraw only the starters; on the substitute screen it reassigns only substitutes. Shake is disabled on the final result and in History. Tap **Previous shuffle** to return to the exact earlier teams, edits and scores. Android Back also steps through these draws. Once there are no earlier shuffles, Back returns to the screen you opened the draw from. Unfinished draws resume from Home after a restart without entering History; with automatic saving off, up to 50 unsaved previous draws remain in memory until you leave the roster or close the app.
 
 Shake detection starts enabled on Android and iOS. Turn it off under **Settings → Draw preferences**. It pauses when a player is selected, during the reveal, while a sheet is open or when results lose focus. Rebuild an existing custom native client to include expo-sensors.
 

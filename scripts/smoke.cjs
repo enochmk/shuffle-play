@@ -138,6 +138,13 @@ async function smoke() {
       await press("Shuffle starters");
       await page.waitForURL("**/starters");
       await press("Next");
+      if (exit === "Back") {
+        await press("Shuffle substitutes");
+        await press("Undo substitute shuffle");
+        await press("Back to starting teams");
+        await page.waitForURL("**/starters");
+        await press("Next");
+      }
       await press("Accept substitutes");
       await page.waitForURL("**/results");
       await wait("✓ Teams confirmed");

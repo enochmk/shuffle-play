@@ -4,6 +4,18 @@ All notable changes to ShufflePlay are documented here, following
 [Keep a Changelog](https://keepachangelog.com/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2-alpha.1] — 2026-12-29
+
+Android testing release, version code 3.
+
+- Simplified navigation between starters, substitutes and results. Back reuses
+  the previous screen and Done returns to Home after saving.
+- Shortened substitute shuffle feedback and kept the assignments visible on entry.
+- Improved header spacing, keyboard dismissal, dark screen backgrounds and
+  reduced-motion support. Settings → About now shows the installed version.
+- Added browser coverage for reviewing starters, undoing a substitute shuffle,
+  accepting teams and leaving results.
+
 ## [1.0.0-alpha.1] — 2026-12-29
 
 First alpha APK (`shuffleplay-alpha-1.0.0.apk`) for tester sideloading,

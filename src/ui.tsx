@@ -16,7 +16,8 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { resolveDialog, useDialog } from "./dialogs";
 import { CircleHelp, Info, TriangleAlert, X, type LucideIcon } from "lucide-react-native";
 export const light = {
@@ -157,6 +158,7 @@ export function Btn({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
+      accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: flex ? 1 : undefined,
@@ -164,12 +166,13 @@ export function Btn({
         minHeight: primary && !only ? 52 : 44,
         maxWidth: "100%",
         minWidth: 44,
-        paddingHorizontal: only ? 4 : quiet ? 6 : 12,
+        paddingHorizontal: only ? 4 : quiet ? 6 : flex ? 8 : 12,
+        paddingVertical: 6,
         borderRadius: 14,
         backgroundColor: primary
           ? danger ? destructive : c.brand
           : quiet ? "transparent" : c.soft,
-        opacity: disabled ? 0.45 : pressed ? 0.65 : 1,
+        opacity: disabled ? 0.45 : pressed ? 0.78 : 1,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -262,10 +265,10 @@ export function Page({
       style={{ flex: 1, backgroundColor: c.bg }}
     >
       <KeyboardAvoidingView
-        behavior="padding"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" }}
       >
-        <View style={{ paddingHorizontal: 18, paddingVertical: 12 }}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
           <Row>
             {left}
             {title === "ShufflePlay" && (
@@ -274,13 +277,14 @@ export function Page({
                 style={{ width: 42, height: 42, borderRadius: 12 }}
               />
             )}
-            <T size={30} bold flex lines={2}>
+            <T size={left ? 24 : 28} bold flex lines={2}>
               {title}
             </T>
             {right}
           </Row>
         </View>
         <ScrollView
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: 16,
@@ -335,7 +339,8 @@ function DialogCard({ dialog }: { dialog: NonNullable<ReturnType<typeof useDialo
             {dialog.accept ? "Please confirm" : "ShufflePlay"}
           </T>
         </Row>
-        <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ flexGrow: 0 }} keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardShouldPersistTaps="handled">
           <Text accessibilityRole="alert" style={{ color: c.ink, fontSize: 17, lineHeight: 24 }}>
             {dialog.message}
           </Text>
@@ -353,10 +358,11 @@ function DialogCard({ dialog }: { dialog: NonNullable<ReturnType<typeof useDialo
 }
 
 export function DialogHost() {
+  const reduced = useReducedMotion();
   const dialog = useDialog();
   if (!dialog) return null;
   return (
-    <Modal transparent animationType="fade" onRequestClose={() => resolveDialog(dialog)}>
+    <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => resolveDialog(dialog)}>
       <View style={{ flex: 1, backgroundColor: "#04191099" }}>
         <DialogCard dialog={dialog} />
       </View>
@@ -371,6 +377,8 @@ export function Sheet({
   footer,
 }: Child & { title: string; close: () => void; footer?: React.ReactNode }) {
   let c = useTheme();
+  const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const dialog = useDialog(true);
   const dismiss = () => {
     if (dialog) return resolveDialog(dialog);
@@ -378,9 +386,9 @@ export function Sheet({
     close();
   };
   return (
-    <Modal transparent animationType="fade" onRequestClose={dismiss}>
+    <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={dismiss}>
       <KeyboardAvoidingView
-        behavior="padding"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{
           flex: 1,
           backgroundColor: "#04191088",
@@ -400,7 +408,7 @@ export function Sheet({
             backgroundColor: c.bg,
             paddingHorizontal: 16,
             paddingTop: 12,
-            paddingBottom: 28,
+            paddingBottom: Math.max(16, insets.bottom + 8),
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
             width: "100%",
@@ -416,6 +424,7 @@ export function Sheet({
             <Btn label="Close" only icon={X} onPress={dismiss} />
           </Row>
           <ScrollView
+            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               gap: 16,

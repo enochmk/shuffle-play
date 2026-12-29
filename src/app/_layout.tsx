@@ -22,6 +22,7 @@ function Nav() {
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
+      sceneStyle: { backgroundColor: c.bg },
       tabBarActiveTintColor: c.brand,
       tabBarInactiveTintColor: c.muted,
       tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },

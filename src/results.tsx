@@ -79,12 +79,12 @@ export function Results({
         else if (changesOpen) setChangesOpen(false);
         else if (fixtures) display(false);
         else if (!isFinal && detail >= 0) setDetail(-1);
-        else if (isFinal) return false;
+        else if (isFinal || !previous) return false;
         else back();
         return true;
       });
       return () => sub.remove();
-    }, [back, share, partialOpen, changesOpen, fixtures, detail, isFinal]),
+    }, [back, previous, share, partialOpen, changesOpen, fixtures, detail, isFinal]),
   );
   const reshuffle = useCallback(() => generate(s), [generate, s]);
   useShake(
@@ -314,11 +314,7 @@ export function Results({
         confirmed={isFinal}
         onAccept={isFinal ? undefined : onAcceptStarters}
         onBack={() =>
-          isFinal
-            ? router.canGoBack()
-              ? router.back()
-              : router.replace("/")
-            : router.replace("/roster")
+          router.canGoBack() ? router.back() : router.replace(isFinal ? "/" : "/roster")
         }
         movingName={moving?.name}
         hasUndo={!!undo}

@@ -81,6 +81,9 @@ export function PresentationScreen({
   const [drawName, setDrawName] = useState(title);
   const [editing, setEditing] = useState(false);
   const teams = entries.filter((entry) => !entry.isSubs);
+  const subs = entries.reduce(
+    (n, e) => n + (e.isSubs ? e.count : e.substitutes?.length ?? 0), 0,
+  );
   return (
     <Page
       title={title || "Matchday"}
@@ -159,7 +162,7 @@ export function PresentationScreen({
         )}
         <T bold size={16}>
           {total} players · {teams.length} teams ·{" "}
-          {entries.reduce((n, e) => n + (e.isSubs ? e.count : e.substitutes?.length ?? 0), 0)} subs
+          {subs} {subs === 1 ? "sub" : "subs"}
         </T>
         {quick && (
           <T color={c.muted} size={13}>
@@ -231,7 +234,7 @@ export function PresentationScreen({
                     </T>
                     <T size={13} color={e.isSubs ? c.benchFg : c.muted}>
                       {e.substitutes
-                        ? e.count + " starters · " + e.substitutes.length + " subs"
+                        ? e.count + " starters · " + e.substitutes.length + (e.substitutes.length === 1 ? " sub" : " subs")
                         : e.count + (e.count === 1 ? " player" : " players")}
                       {e.captainName && " · Captain " + e.captainName}
                       {e.locked && " · Locked"}

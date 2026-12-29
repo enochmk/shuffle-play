@@ -1,7 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BackHandler, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowLeft, CheckCircle2 } from "lucide-react-native";
+import { ArrowLeft, CheckCircle2, Shuffle, Undo2 } from "lucide-react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { Page, T, Btn, Row, Card, useTheme } from "./ui";
 import { useApp } from "./state";
@@ -10,23 +10,6 @@ import { Kit } from "./kit";
 import { isFinalized, teamSubstitutes } from "./draw";
 import { useShake } from "./use-shake";
 
-
-export function DrawProgress({ stage }: { stage: "starters" | "bench" | "final" }) {
-  const c = useTheme();
-  const step = (label: string, active: boolean, done: boolean) => (
-    <T bold color={done || active ? c.brand : c.muted}>
-      {done ? "✓ " : active ? "● " : "○ "}
-      {label}
-    </T>
-  );
-  return (
-    <Row>
-      {step("Starters", stage === "starters", stage !== "starters")}
-      {step("Bench", stage === "bench", stage === "final")}
-      {step("Final", stage === "final", false)}
-    </Row>
-  );
-}
 
 export function SubstitutesScreen() {
   const {
@@ -64,16 +47,21 @@ export function SubstitutesScreen() {
     }, [router, s]),
   );
 
+  useEffect(() => {
+    if (!animating) return;
+    const timer = setTimeout(() => setAnimating(false), 240);
+    return () => clearTimeout(timer);
+  }, [animating]);
+
+  function shuffle() {
+    if (animating || s?.stage !== "substitutes") return;
+    if (!reduced) setAnimating(true);
+    shuffleSubstitutes();
+  }
+
   useShake(
     data.prefs.shake && bench.length > 0 && !animating && s?.stage === "substitutes",
-    () => {
-      if (reduced) shuffleSubstitutes();
-      else {
-        setAnimating(true);
-        shuffleSubstitutes();
-        setTimeout(() => setAnimating(false), 650);
-      }
-    },
+    shuffle,
   );
 
   if (!s || s.stage === "starters")
@@ -90,22 +78,18 @@ export function SubstitutesScreen() {
           <Btn
             flex
             accessibilityLabel="Shuffle substitutes"
-            label={animating ? "Shuffling…" : "Shuffle"}
+            label="Shuffle"
+            icon={Shuffle}
             disabled={!bench.length || animating}
-            onPress={() => {
-              if (reduced) shuffleSubstitutes();
-              else {
-                setAnimating(true);
-                shuffleSubstitutes();
-                setTimeout(() => setAnimating(false), 650);
-              }
-            }}
+            onPress={shuffle}
           />
           {canRestore && (
             <Btn
               flex
               accessibilityLabel="Undo substitute shuffle"
               label="Undo"
+              icon={Undo2}
+              disabled={animating}
               onPress={restoreSubstitutes}
             />
           )}
@@ -128,9 +112,10 @@ export function SubstitutesScreen() {
         />
       }
     >
-      <DrawProgress stage="bench" />
       <Card
         style={{
+          padding: 12,
+          gap: 6,
           backgroundColor: c.starterBg,
           borderColor: c.starterBorder,
         }}
@@ -141,12 +126,12 @@ export function SubstitutesScreen() {
             Starting teams accepted
           </T>
         </Row>
+        <T color={c.muted}>
+          {bench.length} {bench.length === 1 ? "substitute" : "substitutes"} · {s.teams.length} teams.
+          {" "}Shuffle changes substitutes only.
+        </T>
       </Card>
-
-      <T color={c.muted}>
-        {bench.length} {bench.length === 1 ? "substitute" : "substitutes"} across {s.teams.length} teams. Shuffle to reassign substitutes only.
-      </T>
-      <Animated.View key={orderKey} entering={reduced ? undefined : FadeInDown.duration(350)} style={{ gap: 12 }}>
+      <Animated.View key={orderKey} entering={reduced || !animating ? undefined : FadeInDown.duration(200)} style={{ gap: 12 }}>
         {s.teams.map((team, i) => (
           <Card key={team.id ?? i} style={{ padding: 12 }}>
             <Row>

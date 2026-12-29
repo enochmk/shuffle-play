@@ -158,7 +158,7 @@ export function RosterScreen() {
             label={a.substitutes.length ? "Shuffle starters" : "Shuffle teams"}
             disabled={!!p.error || !players.length}
             onPress={() => {
-              if (generate() !== false) router.push("/starters");
+              if (generate() !== false) router.navigate("/starters");
             }}
           />
         </Row>
@@ -179,7 +179,7 @@ export function RosterScreen() {
         {players.length} players · {p.count || config.count} teams
         {p.error ? "" : " of " + [...new Set(p.sizes)].reverse().join("–")}
         {" · "}
-        {a.starters.length} starting · {a.substitutes.length} substitutes
+        {a.starters.length} starting · {a.substitutes.length} {a.substitutes.length === 1 ? "substitute" : "substitutes"}
       </T>
       {!!p.error && (
         <T bold color={c.benchFg}>
