@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { Btn, Row, T, Card, useTheme } from "./ui";
+import { formatMatchDate } from "./shareCore";
 export function Calendar({
   value,
   set,
@@ -28,7 +29,7 @@ export function Calendar({
         icon={CalendarDays}
         label={
           "Match date · " +
-          (value ? new Date(value + "T12:00").toLocaleDateString() : "Today")
+          (value ? formatMatchDate(value) : "Today")
         }
         onPress={() => toggle(!open)}
       />

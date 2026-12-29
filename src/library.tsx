@@ -4,6 +4,7 @@ import { Star, Trash2, Copy, Pencil } from "lucide-react-native";
 import { Page, Card, T, Btn, Sheet, Field, Row, useTheme } from "./ui";
 import { useApp, uid, confirmAction } from "./state";
 import { parse, type Session } from "./draw";
+import { formatMatchDate } from "./shareCore";
 export function Groups() {
   const { data, patch } = useApp(),
     { groups, players } = data,
@@ -176,7 +177,7 @@ const HistoryCard = memo(function HistoryCard({
       </Row>
       <T color={muted}>
         {h.matchDate
-          ? "Match · " + new Date(h.matchDate + "T12:00").toLocaleDateString()
+          ? "Match · " + formatMatchDate(h.matchDate)
           : new Date(h.date).toLocaleString()}
       </T>
       <T>

@@ -19,6 +19,7 @@ import * as Haptics from "expo-haptics";
 import { Page, Card, T, Btn, Row, Choices, Sheet, Field, useTheme } from "./ui";
 import { useApp, notice } from "./state";
 import { colors, type Player, type Session, type Team } from "./draw";
+import { formatMatchDateTime } from "./shareCore";
 function Reveal({ done, teams }: { teams: Team[]; done: () => void }) {
   useEffect(() => {
     // Last kit finishes at (shown-1)*100ms delay + 400ms spring.
@@ -240,7 +241,7 @@ export function Results({ s }: { s: Session }) {
     >
       {s.matchDate && (
         <T color={c.brand} bold>
-          Match · {new Date(s.matchDate + "T12:00").toLocaleDateString()}
+          Match · {formatMatchDateTime(s.matchDate, data.prefs.matchTime)}
         </T>
       )}
       {previous && (

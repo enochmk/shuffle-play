@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import {
   APP_LINKS,
   competitionBlocks,
+  formatMatchDate,
+  formatMatchDateTime,
+  formatMatchTime,
   formatText,
   isDarkHex,
+  ordinal,
   layout,
   paginate,
   playerLine,
@@ -136,6 +140,21 @@ test("social deep links are encoded", () => {
   assert.ok(xLink("hi").startsWith("https://twitter.com/intent/tweet?text="));
   assert.equal(APP_LINKS.instagram, "instagram://app");
   assert.equal(APP_LINKS.snapchat, "snapchat://");
+});
+
+test("match date/time display format", () => {
+  assert.equal(formatMatchDate("2026-05-27"), "Wed, 27th May 2026");
+  assert.equal(formatMatchDateTime("2026-05-27", "19:30"), "Wed, 27th May 2026 7:30PM");
+  assert.equal(formatMatchDateTime("2029-05-27", "19:30"), "Sun, 27th May 2029 7:30PM");
+  assert.equal(formatMatchDateTime("", "19:30"), "7:30PM");
+  assert.equal(formatMatchDateTime("2026-05-27", ""), "Wed, 27th May 2026");
+  assert.equal(formatMatchTime("00:00"), "12:00AM");
+  assert.equal(formatMatchTime("12:00"), "12:00PM");
+  assert.equal(formatMatchTime("13:05"), "1:05PM");
+  assert.equal(formatMatchTime("9:05"), "9:05AM");
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal), [
+    "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st",
+  ]);
 });
 
 test("dark background detection", () => {

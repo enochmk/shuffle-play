@@ -257,6 +257,36 @@ export const APP_LINKS = {
   snapchat: "snapchat://",
 } as const;
 
+// Display format used everywhere a match date/time is shown, e.g.
+// "Wed, 27th May 2026 7:30PM" (weekday, ordinal day, long month, 12-hour time).
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+export function ordinal(day: number) {
+  const suffix =
+    day >= 11 && day <= 13 ? "th" : day % 10 === 1 ? "st" : day % 10 === 2 ? "nd" : day % 10 === 3 ? "rd" : "th";
+  return `${day}${suffix}`;
+}
+export function formatMatchDate(dateStr: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr?.trim() ?? "");
+  if (!m) return dateStr ?? "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return `${WEEKDAYS[d.getDay()]}, ${ordinal(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+export function formatMatchTime(timeStr: string) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(timeStr?.trim() ?? "");
+  if (!m) return timeStr ?? "";
+  const h = Number(m[1]) % 24;
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${m[2]}${h < 12 ? "AM" : "PM"}`;
+}
+export function formatMatchDateTime(dateStr: string, timeStr: string) {
+  return [formatMatchDate(dateStr), formatMatchTime(timeStr)].filter(Boolean).join(" ");
+}
+
 export function isDarkHex(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return false;

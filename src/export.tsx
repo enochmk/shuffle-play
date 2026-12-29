@@ -26,6 +26,8 @@ import {
   competitionBlocks,
   fontLabel,
   fontScales,
+  formatMatchDateTime,
+  formatMatchTime,
   formatText,
   layout,
   playerLine,
@@ -151,17 +153,8 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
   );
   const page = pages[0];
 
-  const dateLabel =
-    matchDate && showDate
-      ? new Date(matchDate + "T12:00").toLocaleDateString(undefined, {
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : "";
-  const timeLabel = matchTime ? `Kick-off ${matchTime}` : "";
-  const meta = [dateLabel, timeLabel, venue.trim()].filter(Boolean);
+  const dateTimeLabel = formatMatchDateTime(showDate ? matchDate : "", matchTime);
+  const meta = [dateTimeLabel, venue.trim()].filter(Boolean);
   const footerText = [footer.trim(), branding ? `Made with ${appName}` : ""].filter(Boolean).join(" · ");
   const message = formatText(blocks, { title: title || "Matchday", meta, footer: footerText });
 
@@ -514,7 +507,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
         ) : (
           <>
             <Btn
-              label={matchTime ? `Kick-off · ${matchTime}` : "Add kick-off time"}
+              label={matchTime ? `Kick-off · ${formatMatchTime(matchTime)}` : "Add kick-off time"}
               onPress={() => setShowTime(!showTime)}
             />
             {showTime && (
