@@ -5,7 +5,7 @@ async function smoke() {
   try {
     const page = await browser.newPage({
       viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 3,
+      deviceScaleFactor: 2,
     });
     page.setDefaultTimeout(60000);
     const errors = [];
@@ -43,10 +43,17 @@ async function smoke() {
     await page.getByRole("button", { name: "Help" }).click();
     await wait("How to use ShufflePlay");
     await wait("Shuffle and share");
+    await snap("help");
     await close();
     await page.getByText("How to use ShufflePlay").waitFor({ state: "detached" });
     // The roster must be reachable even before the team setup fits.
     const field = page.getByPlaceholder("Enter player names");
+    const names = [
+      "Ama", "Kofi", "Abena", "Kwame", "Esi", "Ato", "Nana", "Adwoa",
+      "Kweku", "Yaw", "Akosua", "Kojo", "Efua", "Kwaku", "Aba", "Kwesi",
+      "Efe", "Kobby", "Sena", "Yaa", "Elorm", "Afia", "Fiifi", "Dede",
+      "Nii", "Amina", "Akua", "Ekow", "Ayo", "Edem", "Afi", "Kafui", "Selasi",
+    ];
     const rowNumber = (n) => page.getByText(String(n), { exact: true });
     await field.fill("Long player name ".repeat(5) + "\nJo");
     const first = await rowNumber(1).boundingBox();
@@ -83,6 +90,7 @@ async function smoke() {
     await wait("Pat · Pat");
     await tap("Add 2 players");
     await field.waitFor();
+    await page.waitForFunction(() => document.querySelector("textarea")?.value.endsWith("Pat\nPat"));
     assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
@@ -105,7 +113,7 @@ async function smoke() {
     assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat\nJo\nJo");
     await page
       .getByPlaceholder("Enter player names")
-      .fill(Array.from({ length: 32 }, (_, i) => `${i + 1}. Player ${i + 1}`).join("\n"));
+      .fill(names.slice(0, 32).map((name, i) => `${i + 1}. ${name}`).join("\n"));
     await page.getByLabel("Remove numbering").click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
@@ -132,7 +140,7 @@ async function smoke() {
     // pop exactly one draw, and Done should also remove the roster.
     const press = (name) =>
       page.getByRole("button", { name, exact: true }).last().click();
-    await field.fill(Array.from({ length: 33 }, (_, i) => "Sub test " + i).join("\n"));
+    await field.fill(names.join("\n"));
     await press("Next");
     for (const exit of ["Back", "Done"]) {
       await press("Shuffle starters");
@@ -140,6 +148,7 @@ async function smoke() {
       await press("Next");
       if (exit === "Back") {
         await press("Shuffle substitutes");
+        await snap("substitutes");
         await press("Undo substitute shuffle");
         await press("Back to starting teams");
         await page.waitForURL("**/starters");
@@ -148,6 +157,7 @@ async function smoke() {
       await press("Accept substitutes");
       await page.waitForURL("**/results");
       await wait("✓ Teams confirmed");
+      if (exit === "Back") await snap("confirmed");
       await press(exit);
       if (exit === "Back") {
         await page.waitForURL("**/roster");
@@ -161,7 +171,7 @@ async function smoke() {
     // Enter 32 names directly on Home and continue with Next.
     await page
       .getByPlaceholder("Enter player names")
-      .fill(Array.from({ length: 32 }, (_, i) => "Player " + (i + 1)).join("\n"));
+      .fill(names.slice(0, 32).join("\n"));
     await snap("home-filled");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
@@ -171,6 +181,7 @@ async function smoke() {
     await tap("Save group");
     await wait("Add 32 players");
     console.log("Roster and group saved");
+    await snap("groups");
     await tap("Show 26 more");
     await tap("Show fewer");
     await tap("Add 32 players");
@@ -207,6 +218,12 @@ async function smoke() {
     await tap("Cancel");
     await page.getByText("Clear roster?").waitFor({ state: "detached" });
     await snap("starters");
+    if (process.env.SHOTS) {
+      await press("Partial reshuffle");
+      await press("Select all");
+      await snap("partial");
+      await close();
+    }
     await page.getByRole("button", { name: "Edit draw name" }).click();
     await page.getByPlaceholder("Draw name").fill("Saturday league");
     await tap("Rename draw");
@@ -219,6 +236,7 @@ async function smoke() {
         await page.getByPlaceholder("Team name").fill("East stars");
         await tap("Save team name and colour");
         await wait("East stars");
+        await snap("team");
       }
       await page.getByRole("button", { name: /^1\s/ }).first().click();
       await tap("Back to all teams");
@@ -232,6 +250,7 @@ async function smoke() {
     await sameRow("Fixtures", "Share teams", "Done");
     await snap("results");
     await tap("Fixtures");
+    await snap("fixtures");
     await tap("Record score");
     await wait("Round 1 · Final 0–0");
     await close();
@@ -254,6 +273,7 @@ async function smoke() {
     await tap("Save PNG");
     const png = await file;
     assert.equal(png.suggestedFilename(), "teams.png");
+    if (process.env.SHOTS) await png.saveAs(process.env.SHOTS + "/sample-pitch.png");
     await wait("Saved 1 page to your downloads.");
     await tap("Got it");
     await close();
@@ -267,10 +287,17 @@ async function smoke() {
     await wait("Add 32 players");
     assert.equal(await page.getByText("Add 32 players", { exact: true }).count(), 1);
     await tap("History");
+    await snap("history");
     await tap("Open draw");
     await wait("✓ Teams confirmed");
     assert.equal(await page.getByText("Clear roster").count(), 0);
     await tap("Settings");
+    await snap("settings");
+    if (process.env.SHOTS) {
+      await tap("Data");
+      await snap("data");
+      await press("Back");
+    }
     await tap("Team defaults");
     await wait("Number of teams");
     await page.getByText("Players per team", { exact: true }).last().waitFor();

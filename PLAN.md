@@ -4,30 +4,43 @@
 
 Give a pitch-side organiser a fair way to paste 32 names, pick four teams of eight, draw and share in under 30 seconds. Support sports, classrooms, competitions and social groups. No login, network or server required. Preserve a quick default path even when advanced features are enabled.
 
-## Experience
+## Current experience
 
-Open directly on Home. Four bottom tabs lead to Home, Groups, History and Settings. Keep configuration and draw reachable while scrolling. Use bold typography, generous touch targets, rounded surfaces, a shuffle icon with player dots, green accents and distinct labelled team colours. Support system, light and dark appearances. Base light colours are #F6F8F7, #FFFFFF, #087F56 and #101816. Dark equivalents are #0C1110, #161D1B, #34D399 and #F4F7F5.
+[Android 1.0.2-alpha.1](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Screen guide](docs/project-overview.md) · [Release checks](docs/release.md)
+
+Home, Groups, History and Settings are the four bottom tabs. The shuffle stack contains Home, player roster, Modes, starters, substitutes and results. Use shared theme tokens, allow larger text and respect reduced motion.
+
+<p>
+  <a href="docs/screenshots/home-filled.png"><img width="31%" src="docs/screenshots/home-filled.png" alt="Sample names with separate row numbers"></a>
+  <a href="docs/screenshots/roster.png"><img width="31%" src="docs/screenshots/roster.png" alt="Player roster and attendance controls"></a>
+  <a href="docs/screenshots/modes.png"><img width="31%" src="docs/screenshots/modes.png" alt="Quick Mode with four teams of eight"></a>
+</p>
 
 ### From roster to result
 
-1. Enter names individually, load a group or previous session, try samples or paste a numbered WhatsApp list. Trim whitespace, bullets, numbering and empty lines. Preview and count before appending or replacing. Confirm duplicate names, distinguish people by ID, search, edit, remove, confirm clearing and toggle attendance.
-2. Open team settings. Enter team count, team size or both using steppers. Show live required, available and remaining counts. For 32 players, either four teams or eight per team yields 4 × 8. Reject fewer than two players, empty teams and invalid counts. Offer adjustments when short.
-3. Distribute as evenly as possible or draw a bench. With 30 players and four teams use 8/8/7/7. With 33 or 35 at 4 × 8 offer one or three substitutes. With 28 suggest 4 × 7. With 17 use 9/8. Account for everyone exactly once.
-4. Validate, then run Fisher–Yates with unbiased random indices. Assign names by colours, letters, numbers, animals or custom edits. Offer a skippable one to two second reveal with haptics, respecting reduced motion.
-5. Show totals, grid, list or individual teams and substitutes. Support rename, recolour, swap, bench moves, undo, save, share and reshuffle. Retain previous draws.
-6. Preview and share a full PNG independent of viewport, save to gallery, copy or share WhatsApp-friendly text. Support classic, pitch, dark, minimal and individual designs. Include configurable event title, date and branding. Keep long lists legible.
+1. Enter or paste names, optionally strip numbering, or append group members. Confirm duplicates and preserve each player’s ID. Check attendance and capacity before drawing.
+2. Keep Quick Mode and Bench on by default for new installs. Four teams of eight use 32 starters. With 35 attendees, three become substitutes. Distribute uses all 35 across teams of 9, 9, 9 and 8. Every attendee appears exactly once.
+3. Offer random draws by default. When Quick Mode is off, show advanced rules, captains and balancing. Report conflicting constraints. Allow manual edits after drawing.
+4. Review starters and allow reshuffling, team locks and [partial reshuffles](docs/partial-reshuffle-plan.md). Next opens substitutes when needed. Accept confirms the teams. Skip that step if the bench is empty.
+5. Provide fixtures, scores and a timer on the confirmed draw. Preview the team sheet, save or share PNGs, export PDF or copy text. Done saves the roster and result and returns Home.
+
+<p>
+  <a href="docs/screenshots/starters.png"><img width="31%" src="docs/screenshots/starters.png" alt="Starting teams before confirmation"></a>
+  <a href="docs/screenshots/substitutes.png"><img width="31%" src="docs/screenshots/substitutes.png" alt="Substitute assignments and Undo"></a>
+  <a href="docs/screenshots/results.png"><img width="31%" src="docs/screenshots/results.png" alt="Confirmed Saturday league teams"></a>
+</p>
 
 ### Repeat sessions
 
-Save reusable groups, duplicate, rename, edit membership, delete and select attendees without losing absent members. Save dated session snapshots with title, configuration, counts, team names, colours, players and substitutes. Search, favourite, reopen, rename, share, reuse, reshuffle or delete. Editing a group never rewrites history. Restore unfinished drafts.
-
-Settings cover theme, accent, default configuration and naming, animation, haptics, sound, automatic history, export preferences, backup, restore, clear history, reset, version, contact, privacy and credits.
+Keep full group membership when marking absences. Allow users to resume unfinished draws from Home. History holds independent snapshots with team edits and scores. Reuse roster starts a new draw, while Open draw returns to a confirmed result. Settings manages appearance, feedback, team defaults, sheet preferences and data.
 
 ## Engineering
 
-Use Expo, React Native, TypeScript and Expo Router for Android and iOS. Separate routes from reusable components, feature screens, theme, persistence, export and pure draw logic. Proposed tools include Zustand, SQLite, Reanimated, Gesture Handler, Haptics, Crypto, View Shot, Sharing, Media Library, Clipboard, Lucide, Jest and Maestro. Choose equivalents where simpler. Model players by ID and name, groups with membership, sessions as immutable roster snapshots plus editable results and settings as preferences. Keep data local.
+Expo SDK 58, React Native, TypeScript and Expo Router support Android, iOS and a web preview. The provider in `src/state.tsx` persists data locally through SQLite on native devices and localStorage on web. The Node test runner exercises pure logic. The Chrome smoke suite covers navigation and generates the [screen gallery](docs/project-overview.md#refresh-the-gallery).
 
-## Delivery sequence
+## Original delivery estimates
+
+These estimates record the initial plan. See the [changelog](CHANGELOG.md) for shipped features.
 
 | Phase | Deliverable | Initial estimate |
 | --- | --- | --- |
@@ -39,7 +52,7 @@ Use Expo, React Native, TypeScript and Expo Router for Android and iOS. Separate
 | 6 | Preferences, backup, privacy, accessibility, device checks, production builds and store assets | 2–4 days |
 | 7 | Captains, locks, skill and position balancing including keepers, together/apart rules, fixtures, timer with pause, resume and end alert, round robin and knockout scores, tables and winners | Separate estimate |
 
-Initial estimate of 11–18 working days excludes advanced features and store review. Include phase 7 in this implementation. Keep random mode the default. Launch free without ads. Possible later one-time upgrade for branding, templates, advanced tools and cloud sync is outside this build.
+Initial estimate of 11–18 working days excludes advanced features and store review. The alpha includes the phase 7 draw and fixture tools. Random mode remains the default. Possible later one-time upgrade for branding, templates, advanced tools and cloud sync is outside this build.
 
 ## Verification
 

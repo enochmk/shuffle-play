@@ -1,5 +1,23 @@
 # Release checklist
 
+## Android alpha 1.0.2-alpha.1
+
+[GitHub prerelease](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk) · [Screen guide](project-overview.md)
+
+- Package `com.enochmk.shuffler` · version code `3` · commit `320f03c`
+- APK SHA-256 `8c907ee32f14d3899504e38261bcd3101be2b3f8f50b321718c46d0d38b7c9d2`
+- The signed APK installed over 1.0.1 on the Android emulator. The 33-player check reached Results after Accept, returned to the roster with Back and returned Home with Done after a second draw. Physical-device and iOS checks remain open.
+
+### Repeat the navigation check
+
+Set four teams of eight with Bench enabled. Enter 33 players and choose **Shuffle starters → Next**. Shuffle substitutes, undo, go back to starters, then press **Next → Accept**. Check that the confirmed teams appear. Use Back, repeat the draw and choose Done. Reopen the saved result in History. Repeat with 32 players and expect Next to skip substitute review.
+
+<p>
+  <a href="screenshots/substitutes.png"><img width="31%" src="screenshots/substitutes.png" alt="Substitute assignments and Undo"></a>
+  <a href="screenshots/confirmed.png"><img width="31%" src="screenshots/confirmed.png" alt="Confirmed draw with a substitute"></a>
+  <a href="screenshots/history.png"><img width="31%" src="screenshots/history.png" alt="Saved draws in History"></a>
+</p>
+
 ## Listing draft
 
 **ShufflePlay**
@@ -10,7 +28,7 @@ Paste the squad list, set your team sizes and draw in seconds. Keep regular grou
 
 Category candidate — Sports. Keywords — football, teams, random, groups, fixtures, match timer, tournament.
 
-[Icon](../assets/icon.png) · [Screenshots](screenshots) · [Privacy](privacy.md)
+[Icon](../assets/icon.png) · [Mobile web screenshots](project-overview.md) · [Privacy](privacy.md)
 
 ## Before store submission
 

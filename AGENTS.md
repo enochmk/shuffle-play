@@ -37,11 +37,15 @@ than claiming it passed when it was not run.
 
 ## Architecture
 
-- `src/app/` — Expo Router routes only (`_layout`, `index`, `groups`,
-  `history`, `settings`, `about`). Keep routes thin; put logic in `src/`.
+- `src/app/` — Expo Router routes only. The `(shuffle)` stack contains Home,
+  roster, modes, starters, substitutes and results. Settings has its own stack.
+  Groups, History and About are top-level routes. Keep routes thin and put
+  logic in `src/`.
 - `src/draw.ts` — pure draw logic: `parse`, `plan`, `draw`, `mix`,
   `randomIndex`, plus `Player` / `Config` / `Session` / `Team` types.
 - `src/games.ts` — pure fixtures: round-robin and knockout `schedule`, scoring.
+- `src/partial.ts` — partial reshuffles, team locks and change summaries.
+- `src/finish.ts` — save the roster and result when Done is pressed.
 - `src/reshuffle.ts`, `src/use-shake.ts` — previous-draw and shake handling.
 - `src/state.tsx` — app state (`Provider`, `useApp`, `initial`/`Data` shape),
   persistence wiring, dialogs/notices.

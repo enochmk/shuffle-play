@@ -1,30 +1,23 @@
-# Partial Reshuffle and Team Locking — plan
+# Partial reshuffle and team locking
 
-Reuse: existing draw engine (`draw`/`mix`/`plan`), session snapshot chain
-(`previousId` + temporary unsaved draws in `state.tsx`), Quick Mode gating
-(`quickConfig`), Results manual edits, backup schema.
+Available in [1.0.2-alpha.1](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1). Open **Partial reshuffle** on the starters screen. Select two or more unlocked teams, or select one and include available substitutes. Turn off Quick Mode to control captain placement and individual player locks.
 
-New pure module `src/partial.ts`:
-- `teamId(team, index)` — stable team identity; legacy teams without `id`
-  get `legacy-<index>` (index in the full teams list, so player-lock numbers
-  keep their original meaning).
-- `partialReshuffle(session, selectedIds, options, pick)` — validates
-  selection (exists, unlocked, ≥2 teams unless substitutes included),
-  fixes player-locked players and protected captains in place, redistributes
-  only the selected teams' movable players (plus bench when requested) into
-  their original capacities, applies together/apart rules within scope and
-  optional skill/position balancing over bounded candidate attempts, requires
-  an actual membership change, validates conservation/capacities/unselected
-  teams, and returns a new session (original untouched, competition dropped).
-- `reshuffleUnlocked(...)` — all unlocked teams; used by Shuffle again/shake
-  when team locks exist.
-- `summarizeReshuffle(before, after)` — moved/retained/substitute/captain counts.
+<p>
+  <a href="screenshots/starters.png"><img width="31%" src="screenshots/starters.png" alt="Starting teams before confirmation"></a>
+  <a href="screenshots/partial.png"><img width="31%" src="screenshots/partial.png" alt="Partial reshuffle team selection"></a>
+</p>
 
-Data model (all optional, backward compatible): `Team.id`,
-`Session.lockedTeams`, `Session.quick` (existing), `Session.reshuffle`
-metadata. New draws mint team ids in `state.generate`.
+Check the summary and **View changes** after reshuffling. **Undo** returns to the previous draw. Locking a team excludes it from automatic reshuffles. Manual changes to a locked team prompt for confirmation.
 
-UI (`src/results.tsx`): lock/unlock icon per team card, Partial reshuffle
-bottom sheet (multi-select, include substitutes, keep captains / respect
-player locks in advanced mode only), post-reshuffle summary with moved list,
-locked-team guard on manual swaps. Tests in `tests/partial.mjs`.
+## Implementation
+
+[`src/partial.ts`](../src/partial.ts) handles the draw. [`src/results.tsx`](../src/results.tsx) handles selection, confirmation and manual swaps. [`src/state.tsx`](../src/state.tsx) keeps the previous draw available through the session’s `previousId` and temporary snapshots.
+
+| Function | Behaviour |
+| --- | --- |
+| `teamId` | Uses the saved team ID or a legacy ID derived from its original index. Player lock numbers keep their meaning. |
+| `partialReshuffle` | Validates the selection, preserves capacities and leaves unselected teams intact. It applies the chosen captain and lock options, checks rules and requires a membership change. The new session starts without the previous competition. |
+| `reshuffleUnlocked` | Redraws the unlocked teams when the organiser uses Shuffle again or shakes the phone with team locks active. |
+| `summarizeReshuffle` | Counts players moved and retained, substitute changes and preserved captains. |
+
+Older sessions can omit `Team.id`, `Session.lockedTeams`, `Session.quick` and `Session.reshuffle`. See the [partial reshuffle tests](../tests/partial.mjs) for examples.

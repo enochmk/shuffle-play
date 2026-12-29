@@ -6,7 +6,13 @@ All notable changes to ShufflePlay are documented here, following
 
 ## [1.0.2-alpha.1] — 2026-12-29
 
-Android testing release, version code 3.
+[Android testing release](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1), version code 3. [View the screen guide](docs/project-overview.md) or [download the APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk).
+
+<p>
+  <a href="docs/screenshots/substitutes.png"><img width="31%" src="docs/screenshots/substitutes.png" alt="Substitute assignments and Undo"></a>
+  <a href="docs/screenshots/results.png"><img width="31%" src="docs/screenshots/results.png" alt="Confirmed Saturday league teams"></a>
+  <a href="docs/screenshots/share.png"><img width="31%" src="docs/screenshots/share.png" alt="Football Pitch export preview"></a>
+</p>
 
 - Simplified navigation between starters, substitutes and results. Back reuses
   the previous screen and Done returns to Home after saving.
