@@ -7,8 +7,8 @@ import {
   Pressable,
   ScrollView,
   Modal,
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
@@ -219,7 +219,7 @@ export function Page({
       style={{ flex: 1, backgroundColor: c.bg }}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={{ flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" }}
       >
         <View style={{ paddingHorizontal: 18, paddingVertical: 12 }}>
@@ -270,10 +270,14 @@ export function Sheet({
   children,
 }: Child & { title: string; close: () => void }) {
   let c = useTheme();
+  const dismiss = () => {
+    Keyboard.dismiss();
+    close();
+  };
   return (
-    <Modal transparent animationType="fade" onRequestClose={close}>
+    <Modal transparent animationType="fade" onRequestClose={dismiss}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={{
           flex: 1,
           backgroundColor: "#04191088",
@@ -283,7 +287,7 @@ export function Sheet({
         <Pressable
           accessibilityLabel="Close"
           style={{ flex: 1 }}
-          onPress={close}
+          onPress={dismiss}
         />
         <View
           style={{
@@ -302,7 +306,7 @@ export function Sheet({
             <T size={23} bold flex>
               {title}
             </T>
-            <Btn label="Close" only icon={X} quiet onPress={close} />
+            <Btn label="Close" only icon={X} quiet onPress={dismiss} />
           </Row>
           <ScrollView
             keyboardShouldPersistTaps="handled"
