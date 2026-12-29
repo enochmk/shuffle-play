@@ -1,3 +1,4 @@
+import {Export} from './export'
 import {useState,useEffect} from 'react'
 import {View,Pressable,BackHandler} from 'react-native'
 import {Pencil,Shuffle,Undo2,Share2,ArrowLeft} from 'lucide-react-native'
@@ -51,5 +52,5 @@ return <Page title={s.title||'Matchday'} right={<Row><Btn only quiet label="Rena
 {moving&&from!==i&&<Btn label="Move here" onPress={()=>move(i)}/>}</Card>)}</View>
 {!data.history.some(h=>h.id===s.id)&&<Btn label="Save to history" onPress={()=>save(s,true)}/>}
 {edit>=0&&<Sheet title="Rename" close={()=>open(-1)}><Field value={name} onChangeText={rename}/>{edit<s.teams.length&&<Row wrap>{colors.map(v=><Pressable key={v} accessibilityLabel={v} onPress={()=>tint(v)} style={{width:44,height:44,borderRadius:22,backgroundColor:v,borderWidth:v===color?4:0,borderColor:c.ink}}/>)}</Row>}<Btn label="Save" primary disabled={!name.trim()} onPress={()=>{change(edit>=s.teams.length?{...s,title:name.trim()}:{...s,teams:s.teams.map((t,i)=>i===edit?{...t,name:name.trim(),color}:t)});open(-1)}}/></Sheet>}
-{share&&<Sheet title="Share teams" close={()=>exporting(false)}><T>{all.map(t=>t.name+'\n'+t.players.map(p=>p.name).join('\n')).join('\n\n')}</T></Sheet>}
+{share&&<Export s={s} close={()=>exporting(false)}/>}
 </Page>}
