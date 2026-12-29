@@ -18,7 +18,17 @@ import {
 } from "react-native";
 import * as Crypto from "expo-crypto";
 import { read, write } from "./storage";
-import { type Player, type Session, defaults, draw, randomIndex } from "./draw";
+import {
+  type Player,
+  type Session,
+  defaults,
+  drawStarters,
+  finalizeSession,
+  isFinalized,
+  randomIndex,
+  reorderByIds,
+  shuffleSubstitutes as shuffleBenchOrder,
+} from "./draw";
 import { quickConfig, quickRoster } from "./quick";
 import {
   partialReshuffle,
@@ -119,6 +129,17 @@ function useModel() {
   const patch = useCallback(
     (v: Partial<Data>) => {
       if (v.current === null || v.version !== undefined) setTemporary([]);
+      // Changing roster or configuration invalidates an unfinished draw;
+      // finalized results are independent snapshots and are kept.
+      if (
+        (v.players !== undefined || v.config !== undefined) &&
+        v.current === undefined &&
+        latest.current.current &&
+        !isFinalized(latest.current.current)
+      ) {
+        v = { ...v, current: null };
+        setTemporary([]);
+      }
       const next = { ...latest.current, ...v };
       latest.current = next;
       set(next);
@@ -142,26 +163,91 @@ function useModel() {
     if (prev)
       setTemporary(temporaryRef.current.filter((t) => t.id !== prev.id));
   }, [patch, setTemporary]);
+  // Drafts live only in `current` until finalized. Finalized sessions join
+  // History when already there, when forced, or when autosave is on.
   const save = useCallback(
     (s: Session, force = false) => {
       const cur = latest.current,
-        found = cur.history.some((h) => h.id === s.id);
+        found = cur.history.some((h) => h.id === s.id),
+        draft = !isFinalized(s);
       patch({
         current: s,
-        history: found
-          ? cur.history.map((h) => (h.id === s.id ? s : h))
-          : force || cur.prefs.auto
-            ? [s, ...cur.history]
-            : cur.history,
+        history: draft
+          ? cur.history
+          : found
+            ? cur.history.map((h) => (h.id === s.id ? s : h))
+            : force || cur.prefs.auto
+              ? [s, ...cur.history]
+              : cur.history,
       });
     },
     [patch],
   );
+  const makePick = useCallback(() => {
+    let buf = new Uint32Array(128),
+      index = 128;
+    return (n: number) =>
+      randomIndex(n, () => {
+        if (index === 128) {
+          Crypto.getRandomValues(buf);
+          index = 0;
+        }
+        return buf[index++];
+      });
+  }, []);
+  const acceptStarters = useCallback((): "substitutes" | "finalized" | null => {
+    const s = latest.current.current;
+    if (!s || isFinalized(s)) return null;
+    try {
+      const bench = shuffleBenchOrder(s.bench, makePick());
+      if (!s.bench.length) {
+        save(finalizeSession({ ...s, bench }));
+        return "finalized";
+      }
+      save({
+        ...s,
+        bench,
+        previousBenchIds: s.bench.map((p) => p.id),
+        startersAccepted: true,
+        substitutesAccepted: false,
+        stage: "substitutes",
+      });
+      return "substitutes";
+    } catch (e) {
+      notice(String(e));
+      return null;
+    }
+  }, [makePick, save]);
+  const shuffleSubstitutes = useCallback(() => {
+    const s = latest.current.current;
+    if (!s || isFinalized(s) || s.bench.length < 2) return;
+    save({
+      ...s,
+      previousBenchIds: s.bench.map((p) => p.id),
+      bench: shuffleBenchOrder(s.bench, makePick()),
+    });
+  }, [makePick, save]);
+  const restoreSubstitutes = useCallback(() => {
+    const s = latest.current.current;
+    if (!s || isFinalized(s)) return;
+    save({ ...s, bench: reorderByIds(s.bench, s.previousBenchIds) });
+  }, [save]);
+  const acceptSubstitutes = useCallback((): boolean => {
+    const s = latest.current.current;
+    if (!s || isFinalized(s)) return false;
+    try {
+      save(finalizeSession({ ...s, stage: "substitutes" }));
+      return true;
+    } catch (e) {
+      notice(String(e));
+      return false;
+    }
+  }, [save]);
   const generate = useCallback(
     (prev?: Session) => {
       // Ignore duplicate taps/shakes landing before the reveal mounts.
       const now = Date.now();
-      if (now - lastGenerate.current < 600) return;
+      if (now - lastGenerate.current < 600) return false;
       const cur = latest.current,
         quick = cur.prefs.quick,
         base = prev?.config ?? cur.config,
@@ -173,21 +259,19 @@ function useModel() {
           : cur.players,
         roster = quick ? quickRoster(rawRoster) : rawRoster;
       try {
-        let buf = new Uint32Array(128),
-          index = 128;
-        const pick = (n: number) =>
-          randomIndex(n, () => {
-            if (index === 128) {
-              Crypto.getRandomValues(buf);
-              index = 0;
-            }
-            return buf[index++];
-          });
+        const pick = makePick();
         lastGenerate.current = now;
         const id = uid();
         if (prev && !cur.history.some((h) => h.id === prev.id)) {
           setTemporary([prev, ...temporaryRef.current].slice(0, 50));
         }
+        const draft = {
+          stage: "starters" as const,
+          startersAccepted: false,
+          substitutesAccepted: false,
+          previousBenchIds: undefined,
+          previousId: prev?.id,
+        };
         if (prev?.lockedTeams?.length) {
           // Locked teams also bind Shuffle again and shake: only the
           // unlocked teams are redistributed, the rest stay exact.
@@ -201,19 +285,19 @@ function useModel() {
               },
               pick,
             ),
-            previousId: prev.id,
+            ...draft,
             ...(quick ? { quick: true } : {}),
             id,
             date: now,
           });
           show(cur.prefs.motion);
-          return;
+          return true;
         }
-        const result = draw(roster, config, pick);
+        const result = drawStarters(roster, config, pick);
         save({
-          previousId: prev?.id,
+          ...draft,
+          bench: result.bench,
           ...(quick ? { quick: true } : {}),
-          ...result,
           teams: result.teams.map((t) => ({ ...t, id: uid() })),
           title: prev?.title ?? cur.title,
           config,
@@ -222,11 +306,13 @@ function useModel() {
           matchDate: prev ? prev.matchDate : cur.matchDate || undefined,
         });
         show(cur.prefs.motion);
+        return true;
       } catch (e) {
         notice(String(e));
+        return false;
       }
     },
-    [save, setTemporary],
+    [makePick, save, setTemporary],
   );
   const partial = useCallback(
     (
@@ -239,16 +325,7 @@ function useModel() {
         now = Date.now();
       if (now - lastGenerate.current < 600) return null;
       try {
-        let buf = new Uint32Array(128),
-          index = 128;
-        const pick = (n: number) =>
-          randomIndex(n, () => {
-            if (index === 128) {
-              Crypto.getRandomValues(buf);
-              index = 0;
-            }
-            return buf[index++];
-          });
+        const pick = makePick();
         const next = partialReshuffle(
           s,
           selectedIds,
@@ -266,6 +343,10 @@ function useModel() {
           setTemporary([s, ...temporaryRef.current].slice(0, 50));
         const saved: Session = {
           ...next,
+          stage: "starters",
+          startersAccepted: false,
+          substitutesAccepted: false,
+          previousBenchIds: undefined,
           previousId: s.id,
           ...(quick ? { quick: true } : { quick: undefined }),
           id: uid(),
@@ -278,7 +359,7 @@ function useModel() {
         return null;
       }
     },
-    [save, setTemporary],
+    [makePick, save, setTemporary],
   );
   return useMemo(
     () => ({
@@ -287,13 +368,31 @@ function useModel() {
       generate,
       partial,
       save,
+      acceptStarters,
+      shuffleSubstitutes,
+      restoreSubstitutes,
+      acceptSubstitutes,
       reveal,
       show,
       failure,
       previous,
       back,
     }),
-    [data, patch, generate, partial, save, reveal, failure, previous, back],
+    [
+      data,
+      patch,
+      generate,
+      partial,
+      save,
+      acceptStarters,
+      shuffleSubstitutes,
+      restoreSubstitutes,
+      acceptSubstitutes,
+      reveal,
+      failure,
+      previous,
+      back,
+    ],
   );
 }
 const Context = createContext<ReturnType<typeof useModel>>(null!);

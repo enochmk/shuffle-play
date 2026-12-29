@@ -40,6 +40,10 @@ const session = z.object({
   teams: z.array(team).min(2),
   bench: players,
   previousId: str.optional(),
+  stage: z.enum(["starters", "substitutes", "finalized"]).optional(),
+  startersAccepted: flag.optional(),
+  substitutesAccepted: flag.optional(),
+  previousBenchIds: z.array(str).optional(),
   quick: flag.optional(),
   lockedTeams: z.array(str).optional(),
   reshuffle: z
