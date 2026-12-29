@@ -32,7 +32,6 @@ export function Results({
   const {
     generate,
     partial,
-    patch,
     save,
     acceptStarters,
     data,
@@ -222,15 +221,6 @@ export function Results({
       v.includes(id) ? v.filter((x) => x !== id) : [...v, id],
     );
   }
-  function startOver() {
-    const saved = data.history.some((h) => h.id === s.id);
-    confirmAction(
-      saved
-        ? "Start a new draw? This draw stays in History and your roster is kept."
-        : "Start over? This draw has not been saved — it will be discarded. Your roster is kept.",
-      () => patch({ current: null }),
-    );
-  }
   function runPartial() {
     const go = () => {
       const next = partial(s, selectedIds, {
@@ -391,7 +381,6 @@ export function Results({
         onPrevious={back}
         onRenameDraw={(title) => change({ ...s, title })}
         onSaveHistory={() => save(s, true)}
-        onNewDraw={startOver}
         onClearRoster={() => setClearing(true)}
       />
       {clearing && <ClearRosterSheet close={() => setClearing(false)} />}
@@ -492,13 +481,16 @@ export function Results({
             teams will remain unchanged
           </T>
           {!!partialMessage && <T color={c.brand}>{partialMessage}</T>}
-          <Btn
-            primary
-            label={"Reshuffle " + selectedIds.length + " teams"}
-            disabled={!canRun}
-            onPress={runPartial}
-          />
-          <Btn label="Cancel" quiet onPress={() => setPartialOpen(false)} />
+          <Row>
+            <Btn label="Cancel" quiet onPress={() => setPartialOpen(false)} />
+            <Btn
+              flex
+              primary
+              label={"Reshuffle " + selectedIds.length + " teams"}
+              disabled={!canRun}
+              onPress={runPartial}
+            />
+          </Row>
         </Sheet>
       )}
       {changesOpen && summary && (

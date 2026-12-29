@@ -148,6 +148,21 @@ export function RosterScreen() {
   return (
     <Page
       title="Player roster"
+      footer={
+        <Row>
+          <Btn flex label="Clear roster" danger icon={Trash2} onPress={() => setClearing(true)} />
+          <Btn
+            primary
+            flex
+            icon={Shuffle}
+            label={a.substitutes.length ? "Shuffle starters" : "Shuffle teams"}
+            disabled={!!p.error || !players.length}
+            onPress={() => {
+              if (generate() !== false) router.push("/starters");
+            }}
+          />
+        </Row>
+      }
       left={
         <Btn
           quiet
@@ -268,20 +283,6 @@ export function RosterScreen() {
           ))}
         </Section>
       )}
-
-      <Row>
-        <Btn flex label="Clear roster" danger quiet icon={Trash2} onPress={() => setClearing(true)} />
-      </Row>
-      <Btn
-        primary
-        flex
-        icon={Shuffle}
-        label={a.substitutes.length ? "Shuffle starters" : "Shuffle teams"}
-        disabled={!!p.error || !players.length}
-        onPress={() => {
-          if (generate() !== false) router.push("/starters");
-        }}
-      />
       {!!p.error && (
         <T color={c.muted}>
           Generation is unavailable until the team setup fits the players

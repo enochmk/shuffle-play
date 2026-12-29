@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowLeft, CheckCircle2, RotateCcw, Shuffle } from "lucide-react-native";
+import { ArrowLeft, CheckCircle2 } from "lucide-react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { Page, T, Btn, Row, Card, useTheme } from "./ui";
 import { useApp } from "./state";
@@ -68,6 +68,41 @@ export function SubstitutesScreen() {
   return (
     <Page
       title="Substitute order"
+      footer={
+        <Row>
+          <Btn
+            flex
+            accessibilityLabel="Shuffle substitutes"
+            label={animating ? "Shuffling…" : "Shuffle"}
+            disabled={bench.length < 2 || animating}
+            onPress={() => {
+              if (reduced) shuffleSubstitutes();
+              else {
+                setAnimating(true);
+                shuffleSubstitutes();
+                setTimeout(() => setAnimating(false), 650);
+              }
+            }}
+          />
+          {canRestore && (
+            <Btn
+              flex
+              accessibilityLabel="Previous substitute order"
+              label="Undo"
+              onPress={restoreSubstitutes}
+            />
+          )}
+          <Btn
+            flex
+            primary
+            label="Accept"
+            accessibilityLabel="Accept substitute order"
+            onPress={() => {
+              if (acceptSubstitutes()) router.replace("/results");
+            }}
+          />
+        </Row>
+      }
       left={
         <Btn
           quiet
@@ -126,37 +161,6 @@ export function SubstitutesScreen() {
         </Card>
       </Animated.View>
       <T color={c.muted}>Players come on in this order.</T>
-
-      <Btn
-        flex
-        icon={Shuffle}
-        label={animating ? "Shuffling…" : "Shuffle substitutes"}
-        disabled={bench.length < 2 || animating}
-        onPress={() => {
-          if (reduced) shuffleSubstitutes();
-          else {
-            setAnimating(true);
-            shuffleSubstitutes();
-            setTimeout(() => setAnimating(false), 650);
-          }
-        }}
-      />
-      {canRestore && (
-        <Btn
-          flex
-          icon={RotateCcw}
-          label="Previous substitute order"
-          onPress={restoreSubstitutes}
-        />
-      )}
-      <Btn
-        flex
-        primary
-        label="Accept substitute order"
-        onPress={() => {
-          if (acceptSubstitutes()) router.replace("/results");
-        }}
-      />
     </Page>
   );
 }

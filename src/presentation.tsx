@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import {
   ArrowLeft,
-  Shuffle,
   Share2,
   Pencil,
   ChevronRight,
@@ -47,7 +46,6 @@ export function PresentationScreen({
   onPrevious,
   onRenameDraw,
   onSaveHistory,
-  onNewDraw,
   onClearRoster,
   readOnly = false,
   hideSave = false,
@@ -77,7 +75,6 @@ export function PresentationScreen({
   onPrevious: () => void;
   onRenameDraw: (title: string) => void;
   onSaveHistory: () => void;
-  onNewDraw: () => void;
   onClearRoster: () => void;
   // Final results: full lists, no editing, no reshuffle.
   readOnly?: boolean;
@@ -118,22 +115,20 @@ export function PresentationScreen({
       }
       footer={
         readOnly ? undefined : (
-          <View style={{ gap: 8 }}>
-            <Row>
-              <Btn
-                flex
-                primary={!onAccept}
-                label="Shuffle again"
-                icon={Shuffle}
-                onPress={onShuffleAgain}
-              />
-              {/* No sharing before acceptance: the draw is not official yet. */}
-              {!onAccept && <Btn label="Share" icon={Share2} onPress={onShare} />}
-            </Row>
-            {!!onAccept && (
+          <Row>
+            <Btn flex label="Clear roster" danger onPress={onClearRoster} />
+            <Btn
+              flex
+              primary={!onAccept}
+              label="Shuffle again"
+              onPress={onShuffleAgain}
+            />
+            {onAccept ? (
               <Btn flex primary label={acceptLabel ?? "Accept"} onPress={onAccept} />
+            ) : (
+              <Btn flex label="Share" icon={Share2} onPress={onShare} />
             )}
-          </View>
+          </Row>
         )
       }
     >
@@ -279,12 +274,6 @@ export function PresentationScreen({
       {!saved && !hideSave && (
         <Btn label="Save to history" onPress={onSaveHistory} />
       )}
-      <Row>
-        <Btn flex label="New draw" onPress={onNewDraw} />
-        {!readOnly && (
-          <Btn label="Clear roster" danger quiet onPress={onClearRoster} />
-        )}
-      </Row>
     </Page>
   );
 }
