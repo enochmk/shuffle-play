@@ -5,17 +5,14 @@ import {
   ArrowLeft,
   CheckCircle2,
   Circle,
-  ClipboardList,
   Pencil,
-  Plus,
   Shuffle,
   SlidersHorizontal,
   Trash2,
 } from "lucide-react-native";
-import * as Clipboard from "expo-clipboard";
-import { Page, T, Btn, Row, Field, Sheet, Card, useTheme, Toggle } from "./ui";
-import { uid, useApp, confirmAction, notice } from "./state";
-import { allocation, parse, type Player } from "./draw";
+import { Page, T, Btn, Row, Field, Sheet, Card, useTheme } from "./ui";
+import { useApp } from "./state";
+import { allocation, type Player } from "./draw";
 import { ClearRosterSheet } from "./clearRoster";
 
 const RowPlayer = memo(function RowPlayer({
@@ -109,15 +106,11 @@ export function RosterScreen() {
     c = useTheme(),
     router = useRouter();
   const [query, search] = useState(""),
-    [adding, setAdding] = useState(false),
     [clearing, setClearing] = useState(false),
-    [bulk, paste] = useState(""),
-    [removeNumbering, setRemoveNumbering] = useState(false),
     [edit, rename] = useState<Player | null>(null),
     [editName, setEditName] = useState("");
   const a = allocation(players, config),
     p = a.plan;
-  const names = parse(bulk, removeNumbering);
   const match = (player: Player) =>
     player.name.toLowerCase().includes(query.toLowerCase());
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -140,28 +133,6 @@ export function RosterScreen() {
       }),
     [config, patch, players],
   );
-  function addPlayers(list: string[]) {
-    const cleaned = list.map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean);
-    if (!cleaned.length) return;
-    const seen = new Set(players.map((x) => x.name.toLowerCase()));
-    const duplicate = cleaned.some((n) => {
-      const key = n.toLowerCase();
-      if (seen.has(key)) return true;
-      seen.add(key);
-      return false;
-    });
-    const apply = () => {
-      patch({
-        players: [...players, ...cleaned.map((name) => ({ id: uid(), name }))],
-      });
-      paste("");
-      setAdding(false);
-      search("");
-    };
-    if (duplicate)
-      confirmAction("Keep duplicate names as separate players?", apply);
-    else apply();
-  }
   const eligibleVisible = [
     ...a.starters.map((player, i) => ({ player, rank: pad(i + 1), kind: "s" as const })),
     ...a.substitutes.map((player, i) => ({
@@ -186,13 +157,6 @@ export function RosterScreen() {
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace("/")
           }
-        />
-      }
-      right={
-        <Btn
-          label="Modes"
-          icon={SlidersHorizontal}
-          onPress={() => router.push("/modes")}
         />
       }
     >
@@ -221,11 +185,9 @@ export function RosterScreen() {
           onChangeText={search}
         />
         <Btn
-          primary
-          only
-          icon={Plus}
-          label="Add players"
-          onPress={() => setAdding(true)}
+          label="Modes"
+          icon={SlidersHorizontal}
+          onPress={() => router.push("/modes")}
         />
       </Row>
 
@@ -327,55 +289,6 @@ export function RosterScreen() {
         </T>
       )}
 
-      {adding && (
-        <Sheet title="Add players" close={() => setAdding(false)}>
-          <Field
-            placeholder="Enter player names — one per line"
-            accessibilityLabel="Enter player names"
-            autoCapitalize="words"
-            autoCorrect={false}
-            multiline
-            style={{ height: 140, textAlignVertical: "top" }}
-            value={bulk}
-            onChangeText={paste}
-          />
-          <Btn
-            icon={ClipboardList}
-            label="Read clipboard"
-            onPress={() =>
-              Clipboard.getStringAsync()
-                .then(paste)
-                .catch(() => notice("Paste directly into the field."))
-            }
-          />
-          <Row>
-            <T flex bold>
-              Remove numbering
-            </T>
-            <Toggle
-              accessibilityLabel="Remove numbering"
-              value={removeNumbering}
-              onValueChange={(v) => {
-                setRemoveNumbering(v);
-                if (v) paste(parse(bulk, true).join("\n"));
-              }}
-            />
-          </Row>
-          <T bold color={c.brand}>
-            {names.length} {names.length === 1 ? "player" : "players"} detected
-          </T>
-          <Row>
-            <Btn flex label="Cancel" onPress={() => setAdding(false)} />
-            <Btn
-              flex
-              primary
-              label="Add players"
-              disabled={!names.length}
-              onPress={() => addPlayers(names)}
-            />
-          </Row>
-        </Sheet>
-      )}
       {edit && (
         <Sheet title="Edit player" close={() => rename(null)}>
           <Field placeholder="Player name" value={editName} onChangeText={setEditName} />
