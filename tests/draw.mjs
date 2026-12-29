@@ -1,0 +1,23 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomInt} from 'node:crypto'
+import {parse,plan,defaults,draw,randomIndex} from '../src/draw.ts'
+const players=Array.from({length:120},(_,i)=>({name:'Alex',id:String(i)}))
+test('WhatsApp paste',()=>assert.deepEqual(parse('1. Sam\n  2) Alex \n• Jo\n\nAmy, Yaw'),['Sam','Alex','Jo','Amy','Yaw']))
+test('rejection sampling discards tail',()=>{let a=[2**32-1,7];assert.equal(randomIndex(3,()=>a.shift()),1)})
+test('examples',()=>{
+assert.deepEqual(plan(32,defaults).sizes,[8,8,8,8])
+assert.deepEqual(plan(30,defaults).sizes,[8,8,7,7])
+assert.equal(plan(35,{...defaults,mode:'Both',bench:true}).bench,3)
+assert.ok(plan(28,{...defaults,mode:'Both'}).error)
+assert.throws(()=>draw([],defaults,randomInt))
+})
+test('every attendee once, sizes respected',()=>{
+for(let n=2;n<=120;n++)for(let mode of ['Teams','Size','Both'])for(let bench of [true,false]){
+let c={...defaults,mode,bench},p=plan(n,c)
+if(p.error)continue
+let roster=players.slice(0,n),r=draw([...roster,{id:'away',name:'Test',out:true}],c,randomInt)
+assert.deepEqual(r.teams.map(t=>t.players.length),p.sizes)
+assert.deepEqual([...r.teams.flatMap(t=>t.players),...r.bench].map(p=>p.id).sort(),roster.map(p=>p.id).sort())
+assert.equal(r.bench.length,p.bench)
+}})
