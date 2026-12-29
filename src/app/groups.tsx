@@ -1,1 +1,1 @@
-import {Page} from '../ui'; export default function Screen(){return <Page title='groups'/>}
+export {Groups as default} from '../library'
