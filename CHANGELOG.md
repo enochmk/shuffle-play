@@ -4,6 +4,12 @@ All notable changes to ShufflePlay are documented here, following
 [Keep a Changelog](https://keepachangelog.com/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.3-alpha.1] — 2026-12-29
+
+Android alpha rebuild, version code 4. No app-code changes since
+1.0.2-alpha.1; repackaged for tester sideloading, signed with the local
+alpha key.
+
 ## [1.0.2-alpha.1] — 2026-12-29
 
 [Android testing release](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1), version code 3. [View the screen guide](docs/project-overview.md) or [download the APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk).
