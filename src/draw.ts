@@ -18,10 +18,11 @@ export type Config = {
   rules: Rule[];
 };
 export const defaults: Config = {
-  mode: "Teams",
+  mode: "Both",
   count: 4,
   size: 8,
-  bench: false,
+  // Extra players are substitutes by default; Modes can switch to Distribute.
+  bench: true,
   naming: "Colours",
   balanced: false,
   captains: false,

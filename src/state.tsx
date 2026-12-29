@@ -94,10 +94,13 @@ function useModel() {
       ? {
           ...initial,
           ...stored,
+          // Team mode was removed: teams × players-per-team is always set.
+          config: { ...stored.config, mode: "Both" },
           prefs: {
             ...initial.prefs,
             ...stored.prefs,
             quick: stored.prefs?.quick ?? false,
+            defaults: { ...stored.prefs?.defaults, mode: "Both" },
           },
         }
       : initial;

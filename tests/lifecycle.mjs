@@ -39,15 +39,21 @@ test("allocation table: bench mode", () => {
 });
 
 test("allocation table: distribute spreads evenly", () => {
-  const dist = { ...both, bench: false };
-  assert.deepEqual(allocation(roster(30), { ...defaults, count: 4 }).plan.sizes, [8, 8, 7, 7]);
-  const r = drawStarters(roster(35), { ...defaults, count: 4 }, randomInt);
+  const dist = { ...defaults, mode: "Teams", bench: false };
+  assert.deepEqual(allocation(roster(30), { ...dist, count: 4 }).plan.sizes, [8, 8, 7, 7]);
+  const r = drawStarters(roster(35), { ...dist, count: 4 }, randomInt);
   assert.deepEqual(r.teams.map((t) => t.players.length), [9, 9, 9, 8]);
   assert.equal(r.bench.length, 0);
-  const small = drawStarters(roster(17), { ...defaults, count: 2 }, randomInt);
+  const small = drawStarters(roster(17), { ...dist, count: 2 }, randomInt);
   assert.deepEqual(small.teams.map((t) => t.players.length), [9, 8]);
-  const tiny = drawStarters(roster(2), { ...defaults, count: 2 }, randomInt);
+  const tiny = drawStarters(roster(2), { ...dist, count: 2 }, randomInt);
   assert.deepEqual(tiny.teams.map((t) => t.players.length), [1, 1]);
+});
+
+test("extras are substitutes by default", () => {
+  assert.equal(defaults.bench, true);
+  const a = allocation(roster(35), { ...defaults, mode: "Both", size: 8 });
+  assert.equal(a.substitutes.length, 3);
 });
 
 test("absent players are excluded first and the earliest sub is promoted", () => {

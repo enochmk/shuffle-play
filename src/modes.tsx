@@ -35,27 +35,17 @@ export function Setup({
 }) {
   return (
     <View style={{ gap: 18 }}>
-      <OptionField
-        label="Team mode"
-        items={["Teams", "Size", "Both"]}
-        value={config.mode}
-        set={(mode) => set({ ...config, mode })}
+      <Step
+        title="Number of teams"
+        min={2}
+        n={config.count}
+        set={(count) => set({ ...config, mode: "Both", count })}
       />
-      {config.mode !== "Size" && (
-        <Step
-          title="Number of teams"
-          min={2}
-          n={config.count}
-          set={(count) => set({ ...config, count })}
-        />
-      )}
-      {config.mode !== "Teams" && (
-        <Step
-          title="Players per team"
-          n={config.size}
-          set={(size) => set({ ...config, size })}
-        />
-      )}
+      <Step
+        title="Players per team"
+        n={config.size}
+        set={(size) => set({ ...config, mode: "Both", size })}
+      />
       <OptionField
         label="Extra players"
         items={["Distribute", "Bench"]}

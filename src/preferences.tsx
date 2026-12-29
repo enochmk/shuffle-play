@@ -163,11 +163,7 @@ function usePrefs() {
 
 function defaultsSummary(p: Prefs) {
   const d = p.defaults;
-  return d.mode === "Size"
-    ? d.size + " per team"
-    : d.mode === "Both"
-      ? d.count + " × " + d.size
-      : d.count + " teams";
+  return d.count + " × " + d.size;
 }
 
 export function Preferences() {

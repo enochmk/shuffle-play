@@ -35,7 +35,7 @@ test("roster minimum matches the first valid draw in every mode", () => {
 });
 test("examples", () => {
   assert.deepEqual(plan(32, defaults).sizes, [8, 8, 8, 8]);
-  assert.deepEqual(plan(30, defaults).sizes, [8, 8, 7, 7]);
+  assert.deepEqual(plan(30, { ...defaults, mode: "Teams", bench: false }).sizes, [8, 8, 7, 7]);
   assert.equal(plan(35, { ...defaults, mode: "Both", bench: true }).bench, 3);
   assert.ok(plan(28, { ...defaults, mode: "Both" }).error);
   assert.throws(() => draw([], defaults, randomInt));
@@ -72,6 +72,7 @@ test("locks, grouped players, opponents, captains and skill balance", () => {
     .map((p, i) => ({ ...p, skill: i < 4 ? 5 : 1, lock: i === 0 ? 2 : 0 }));
   let config = {
     ...defaults,
+    mode: "Teams",
     count: 2,
     balanced: true,
     captains: true,
@@ -122,7 +123,7 @@ test("every permutation of three players occurs once across valid index paths", 
   for (let a = 0; a < 3; a++)
     for (let b = 0; b < 2; b++) {
       let picks = [a, b];
-      const result = draw(players.slice(0, 3), { ...defaults, count: 2 }, () =>
+      const result = draw(players.slice(0, 3), { ...defaults, mode: "Teams", count: 2, bench: false }, () =>
         picks.shift(),
       );
       paths.add(
@@ -142,7 +143,7 @@ test("balancing spreads keepers and respects skill levels", () => {
       skill: i < 4 ? 5 : 1,
       position: i < 4 ? "Keeper" : "",
     }));
-  const result = draw(roster, { ...defaults, balanced: true }, randomInt);
+  const result = draw(roster, { ...defaults, mode: "Teams", balanced: true }, randomInt);
   for (const t of result.teams) {
     assert.equal(t.players.filter((p) => p.position === "Keeper").length, 1);
     assert.equal(
