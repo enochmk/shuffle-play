@@ -9,8 +9,10 @@ export default function Screen() {
     router = useRouter(),
     s = data.current;
   useEffect(() => {
-    if (!s) router.replace("/roster");
-    else if (isFinalized(s)) router.replace("/results");
+    if (!s) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/roster");
+    } else if (isFinalized(s)) router.replace("/results");
   }, [router, s]);
   return s && !isFinalized(s) ? <Results key={s.id} s={s} /> : null;
 }
