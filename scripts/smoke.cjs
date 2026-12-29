@@ -42,6 +42,18 @@ async function smoke() {
     console.log("Roster and group saved");
     await tap("Load 32 players");
     await tap("Modes");
+    await tap("Both");
+    await wait("Players per team");
+    await snap("modes");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await wait("Shuffle teams");
+    await page.getByRole("button", { name: "Modes" }).first().click();
+    await wait("Players per team");
+    await tap("Teams");
+    await page.waitForURL("**/modes");
+    await page.goBack();
+    await wait("Shuffle teams");
+    await tap("Modes");
     await page.getByLabel("Quick Mode").click();
     await page.getByText(/Match date/).click();
     await page.getByLabel("Next month").click();
@@ -51,8 +63,12 @@ async function smoke() {
     await page.getByText(/Match ·/).first().waitFor();
     await wait("32 players · 4 teams · 0 subs");
     await snap("results");
-    await tap("Enoch");
-    await tap("Michael");
+    const teams = page.getByRole("button", { name: /^View / });
+    for (const index of [0, 1]) {
+      await teams.nth(index).click();
+      await page.getByRole("button", { name: /^1\s/ }).first().click();
+      await tap("Back to all teams");
+    }
     await wait("Undo");
     await tap("Fixtures");
     await tap("Record score");
@@ -77,6 +93,12 @@ async function smoke() {
     await tap("Open draw");
     await wait("Fixtures");
     await tap("Settings");
+    await tap("Team defaults");
+    await tap("Both");
+    await wait("Number of teams");
+    await wait("Players per team");
+    await snap("team-defaults");
+    await tap("Back");
     await tap("Appearance");
     await tap("Dark");
     await snap("dark");

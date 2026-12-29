@@ -1,6 +1,5 @@
 import { Kit } from "./kit";
 import { appName } from "./brand";
-import { ModesScreen } from "./modes";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { View, Pressable, Switch } from "react-native";
 import { useRouter } from "expo-router";
@@ -104,7 +103,6 @@ export function Home() {
     [edit, rename] = useState("");
   const n = players.filter((p) => !p.out).length,
     p = plan(n, config),
-    quick = data.prefs.quick,
     names = parse(bulk, removeNumbering),
     entries = parse(name, false);
   const summary =
@@ -183,21 +181,6 @@ export function Home() {
     else apply();
   }
   const close = () => open("");
-  if (sheet === "setup")
-    return (
-      <ModesScreen
-        config={config}
-        set={(config) => patch({ config })}
-        quick={quick}
-        onQuick={(v) => patch({ prefs: { ...data.prefs, quick: v } })}
-        title={data.title}
-        onTitle={(title) => patch({ title })}
-        matchDate={data.matchDate}
-        onMatchDate={(matchDate) => patch({ matchDate })}
-        available={n}
-        onDone={close}
-      />
-    );
   return (
     <Page
       title={appName}
@@ -206,7 +189,7 @@ export function Home() {
           label="Modes"
           only
           icon={SlidersHorizontal}
-          onPress={() => open("setup")}
+          onPress={() => router.push("/modes")}
         />
       }
       footer={
@@ -219,7 +202,7 @@ export function Home() {
               label="Modes"
               icon={SlidersHorizontal}
               quiet
-              onPress={() => open("setup")}
+              onPress={() => router.push("/modes")}
             />
           </Row>
           <Btn

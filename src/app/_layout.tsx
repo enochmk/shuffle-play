@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { Provider } from "../state";
 import { useTheme } from "../ui";
 const tabs = [
-  { name: "index", title: "Shuffle", Icon: Shuffle },
+  { name: "(shuffle)", title: "Shuffle", Icon: Shuffle },
   { name: "groups", title: "Groups", Icon: Users },
   { name: "history", title: "History", Icon: History },
   { name: "settings", title: "Settings", Icon: Settings },
@@ -39,6 +39,7 @@ function Nav() {
             name={name}
             options={{
               title,
+              popToTopOnBlur: name === "(shuffle)",
               tabBarIcon: ({ color }) => <Icon color={color} size={22} />,
             }}
           />

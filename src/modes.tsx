@@ -1,8 +1,27 @@
+import { useRouter } from "expo-router";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Shuffle,
+  SlidersHorizontal,
+} from "lucide-react-native";
+import { useApp } from "./state";
 import { Calendar } from "./calendar";
 import { Rules } from "./rules";
 import { useState } from "react";
 import { Switch, View } from "react-native";
-import { Page, T, Btn, Row, Field, Sheet, Card, Step, OptionField, useTheme } from "./ui";
+import {
+  Page,
+  T,
+  Btn,
+  Row,
+  Field,
+  Sheet,
+  Card,
+  Step,
+  OptionField,
+  useTheme,
+} from "./ui";
 import { plan, type Config } from "./draw";
 
 // Mode choices only; used by the Modes screen and Settings defaults.
@@ -54,82 +73,93 @@ export function Setup({
   );
 }
 
-// Modes screen: its own page, reached from Squad Roll Call.
-export function ModesScreen({
-  config,
-  set,
-  quick,
-  onQuick,
-  title,
-  onTitle,
-  matchDate,
-  onMatchDate,
-  available,
-  onDone,
-}: {
-  config: Config;
-  set: (c: Config) => void;
-  quick: boolean;
-  onQuick: (v: boolean) => void;
-  title: string;
-  onTitle: (v: string) => void;
-  matchDate: string;
-  onMatchDate: (v: string) => void;
-  available: number;
-  onDone: () => void;
-}) {
-  const c = useTheme(),
-    [rules, setRules] = useState(false),
-    p = plan(available, config),
-    summary =
-      p.error ||
-      p.count +
-        " teams of " +
-        Array.from(new Set(p.sizes)).reverse().join("–") +
-        (p.bench ? " · " + p.bench + " subs" : "");
+export function ModesScreen() {
+  const router = useRouter();
+  const c = useTheme();
+  const { data, patch } = useApp();
+  const { config, prefs, players } = data;
+  const [rules, setRules] = useState(false);
+  const available = players.filter((player) => !player.out).length;
+  const p = plan(available, config);
+  const sizes = Array.from(new Set(p.sizes)).reverse().join("–");
+  const summary = p.error || p.count + " teams of " + sizes;
+  const places =
+    config.mode === "Both" ? p.count * p.size : available - p.bench;
+  const close = () =>
+    router.canDismiss() ? router.dismiss() : router.replace("/");
+
   return (
-    <Page title="Modes" footer={<Btn primary label="Done" onPress={onDone} />}>
+    <Page
+      title="Modes"
+      left={<Btn quiet only icon={ArrowLeft} label="Back" onPress={close} />}
+      footer={
+        <Row>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T bold size={16} color={p.error ? c.ink : c.brand}>
+              {summary}
+            </T>
+            <T size={13} color={c.muted}>
+              {available} available
+              {config.mode === "Both" && " · " + places + " places"}
+              {p.bench > 0 && " · " + p.bench + " subs"}
+              {!config.bench &&
+                config.mode === "Both" &&
+                p.extra > 0 &&
+                " · " + p.extra + " extra"}
+            </T>
+          </View>
+          <Btn primary label="Done" onPress={close} />
+        </Row>
+      }
+    >
       <Card>
         <Row>
-          <T bold size={18} flex>
-            Quick Mode
-          </T>
+          <Shuffle size={20} color={c.brand} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T bold size={16}>
+              Quick Mode
+            </T>
+            <T size={13} color={c.muted}>
+              {prefs.quick
+                ? "Random teams without player rules."
+                : "Player rules and event details enabled."}
+            </T>
+          </View>
           <Switch
             accessibilityLabel="Quick Mode"
-            value={quick}
-            onValueChange={onQuick}
+            value={prefs.quick}
+            trackColor={{ true: c.brand, false: c.line }}
+            onValueChange={(quick) => patch({ prefs: { ...prefs, quick } })}
           />
         </Row>
-        <T color={c.muted}>
-          {quick
-            ? "Simple random teams. Add players, set teams and size, shuffle and share — no profiles or confirmation needed."
-            : "Advanced features are available below. Your settings are restored as they were."}
-        </T>
       </Card>
-      {!quick && (
-        <>
+      <Card>
+        <Setup config={config} set={(config) => patch({ config })} />
+      </Card>
+      {!prefs.quick && (
+        <Card>
+          <Row>
+            <CalendarDays size={20} color={c.brand} />
+            <T bold size={16} flex>
+              Event details
+            </T>
+          </Row>
           <Field
             placeholder="Event name"
-            value={title}
-            onChangeText={onTitle}
+            value={data.title}
+            onChangeText={(title) => patch({ title })}
           />
-          <Calendar value={matchDate} set={onMatchDate} />
-        </>
+          <Calendar
+            value={data.matchDate}
+            set={(matchDate) => patch({ matchDate })}
+          />
+          <Btn
+            icon={SlidersHorizontal}
+            label="Balancing, captains and rules"
+            onPress={() => setRules(true)}
+          />
+        </Card>
       )}
-      <Setup config={config} set={set} />
-      {!quick && (
-        <Btn
-          label="Balancing, captains and rules"
-          onPress={() => setRules(true)}
-        />
-      )}
-      <T>
-        {available} available ·{" "}
-        {config.mode === "Both" ? p.count * p.size : available - p.bench}{" "}
-        places · {config.mode === "Both" ? Math.max(0, p.extra) : p.bench}{" "}
-        remaining
-      </T>
-      <T bold>{summary}</T>
       {rules && (
         <Sheet title="Player rules" close={() => setRules(false)}>
           <Rules />

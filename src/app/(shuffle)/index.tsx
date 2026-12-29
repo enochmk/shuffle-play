@@ -1,6 +1,6 @@
-import { Home } from "../home";
-import { Results } from "../results";
-import { useApp } from "../state";
+import { Home } from "../../home";
+import { Results } from "../../results";
+import { useApp } from "../../state";
 export default function Screen() {
   let { data } = useApp();
   return data.current ? (
