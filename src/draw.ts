@@ -86,12 +86,14 @@ export function parse(s: string, removeNumbering = true) {
   return s
     .split(/[\n,;]+/)
     .map((n) => {
-      const name = n.trim();
+      const name = n.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
       return (
         removeNumbering
           ? name.replace(/^(?:\(\d+\)\.?|\d+[.)\-:]+|[-*•])\s*/, "")
           : name
-      ).trim();
+      )
+        .replace(/\s+/g, " ")
+        .trim();
     })
     .filter(Boolean);
 }
@@ -150,16 +152,17 @@ export function draw(
   pick: (n: number) => number,
 ) {
   const active = roster.filter((p) => !p.out),
-    { error, sizes } = plan(active.length, config);
+    { error, sizes, bench: benchCount } = plan(active.length, config);
   if (error) throw Error(error);
-  let pool = mix(active, pick);
+  // First come, first served: the first starting places (in list order)
+  // are shuffled into teams; everyone after them is a substitute.
   const reserved = new Set(config.rules.flatMap((r) => [r.a, r.b]));
-  const subs = pool
-    .filter((p) => !p.lock && !reserved.has(p.id))
-    .slice(0, plan(active.length, config).bench);
-  if (subs.length !== plan(active.length, config).bench)
-    throw Error("Too many protected players for the available places.");
-  pool = pool.filter((p) => !subs.includes(p));
+  const subs = active.slice(active.length - benchCount);
+  if (subs.some((p) => p.lock || reserved.has(p.id)))
+    throw Error(
+      "A locked or paired player is beyond the starting places. Move them earlier in the list or remove the lock or rule.",
+    );
+  let pool = mix(active.slice(0, active.length - benchCount), pick);
   const bins =
     config.balanced || config.rules.length || pool.some((p) => p.lock)
       ? assign(pool, sizes, config)

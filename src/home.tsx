@@ -1,7 +1,6 @@
 import { Kit } from "./kit";
-import { Calendar } from "./calendar";
 import { appName } from "./brand";
-import { Rules } from "./rules";
+import { ModesScreen } from "./modes";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { View, Pressable, Switch } from "react-native";
 import { useRouter } from "expo-router";
@@ -26,59 +25,13 @@ import {
   Sheet,
   Card,
   useTheme,
-  Step,
-  Choices,
 } from "./ui";
 import { uid, useApp, confirmAction, notice } from "./state";
-import { parse, plan, type Config, type Player } from "./draw";
+import { parse, plan, type Player } from "./draw";
 const sample =
   "Enoch Michael Samuel David Joseph Daniel Richard Emmanuel Kwame Kofi Kojo Yaw James Isaac Paul Francis Collins George Peter Eric Charles Bernard Henry Robert Prince Kelvin Derrick Albert Gabriel Frank Andrew Stephen".split(
     " ",
   );
-export function Setup({
-  config,
-  set,
-}: {
-  config: Config;
-  set: (c: Config) => void;
-}) {
-  return (
-    <>
-      <Choices
-        items={["Teams", "Size", "Both"]}
-        value={config.mode}
-        set={(mode) => set({ ...config, mode })}
-      />
-      {config.mode !== "Size" && (
-        <Step
-          title="Number of teams"
-          min={2}
-          n={config.count}
-          set={(count) => set({ ...config, count })}
-        />
-      )}
-      {config.mode !== "Teams" && (
-        <Step
-          title="Players per team"
-          n={config.size}
-          set={(size) => set({ ...config, size })}
-        />
-      )}
-      <T bold>Extra players</T>
-      <Choices
-        items={["Distribute", "Bench"]}
-        value={config.bench ? "Bench" : "Distribute"}
-        set={(v) => set({ ...config, bench: v === "Bench" })}
-      />
-      <T bold>Team names</T>
-      <Choices
-        items={["Colours", "Letters", "Numbers", "Animals"]}
-        value={config.naming}
-        set={(naming) => set({ ...config, naming })}
-      />
-    </>
-  );
-}
 const PlayerRow = memo(function PlayerRow({
   a,
   brand,
@@ -152,7 +105,8 @@ export function Home() {
   const n = players.filter((p) => !p.out).length,
     p = plan(n, config),
     quick = data.prefs.quick,
-    names = parse(bulk, removeNumbering);
+    names = parse(bulk, removeNumbering),
+    entries = parse(name, false);
   const summary =
     p.error ||
     p.count +
@@ -192,6 +146,10 @@ export function Home() {
     [patch],
   );
   function add(list: string[], replace = false, id = "") {
+    list = list
+      .map((n) => n.replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    if (!list.length) return;
     const base = replace ? [] : players,
       seen = new Set(
         base.filter((a) => a.id !== id).map((a) => a.name.toLowerCase()),
@@ -225,12 +183,27 @@ export function Home() {
     else apply();
   }
   const close = () => open("");
+  if (sheet === "setup")
+    return (
+      <ModesScreen
+        config={config}
+        set={(config) => patch({ config })}
+        quick={quick}
+        onQuick={(v) => patch({ prefs: { ...data.prefs, quick: v } })}
+        title={data.title}
+        onTitle={(title) => patch({ title })}
+        matchDate={data.matchDate}
+        onMatchDate={(matchDate) => patch({ matchDate })}
+        available={n}
+        onDone={close}
+      />
+    );
   return (
     <Page
       title={appName}
       right={
         <Btn
-          label="Team setup"
+          label="Modes"
           only
           icon={SlidersHorizontal}
           onPress={() => open("setup")}
@@ -242,7 +215,12 @@ export function Home() {
             <T bold flex>
               {summary}
             </T>
-            <Btn label="Setup" quiet onPress={() => open("setup")} />
+            <Btn
+              label="Modes"
+              icon={SlidersHorizontal}
+              quiet
+              onPress={() => open("setup")}
+            />
           </Row>
           <Btn
             label="Shuffle teams"
@@ -254,25 +232,6 @@ export function Home() {
         </>
       }
     >
-      <Card>
-        <Row>
-          <T bold size={18} flex>
-            Quick Mode
-          </T>
-          <Switch
-            accessibilityLabel="Quick Mode"
-            value={quick}
-            onValueChange={(v) =>
-              patch({ prefs: { ...data.prefs, quick: v } })
-            }
-          />
-        </Row>
-        <T color={c.muted}>
-          {quick
-            ? "Simple random teams. Add players, set teams and size, shuffle and share — no profiles or confirmation needed."
-            : "Advanced features are available in Team setup. Your settings are restored as they were."}
-        </T>
-      </Card>
       <Card
         style={{
           backgroundColor: "#073c31",
@@ -297,25 +256,36 @@ export function Home() {
         </View>
         <Row>
           <Field
-            placeholder="Player name"
+            placeholder="Player name — one per line for several"
             placeholderTextColor="#586962"
             autoCapitalize="words"
             autoCorrect={false}
-            returnKeyType="next"
-            style={{ flex: 1, color: "#112922", backgroundColor: "white" }}
+            multiline
+            style={{
+              flex: 1,
+              color: "#112922",
+              backgroundColor: "white",
+              maxHeight: 120,
+              textAlignVertical: "center",
+            }}
             value={name}
             onChangeText={input}
             submitBehavior="submit"
-            onSubmitEditing={() => name.trim() && add([name.trim()])}
+            onSubmitEditing={() => entries.length && add(entries)}
           />
           <Btn
             icon={Plus}
             only
             label="Add player"
-            disabled={!name.trim()}
-            onPress={() => add([name.trim()])}
+            disabled={!entries.length}
+            onPress={() => add(entries)}
           />
         </Row>
+        {entries.length > 1 && (
+          <T size={12} bold color="#c1fa61">
+            {entries.length} players — tap + to add them all
+          </T>
+        )}
         <Row>
           <Btn
             flex
@@ -338,6 +308,7 @@ export function Home() {
         {!!players.length && (
           <Btn
             label="Clear"
+            icon={Trash2}
             danger
             quiet
             onPress={() =>
@@ -389,48 +360,7 @@ export function Home() {
           </Card>
         </>
       )}
-      {sheet === "setup" || sheet === "rules" ? (
-        <Sheet
-          close={close}
-          title={sheet === "rules" ? "Player rules" : "Team setup"}
-        >
-          {sheet === "rules" ? (
-            <Rules />
-          ) : (
-            <>
-              {!quick && (
-                <>
-                  <Field
-                    placeholder="Event name"
-                    value={data.title}
-                    onChangeText={(title) => patch({ title })}
-                  />
-                  <Calendar
-                    value={data.matchDate}
-                    set={(matchDate) => patch({ matchDate })}
-                  />
-                </>
-              )}
-              <Setup config={config} set={(config) => patch({ config })} />
-              {!quick && (
-                <Btn
-                  label="Balancing, captains and rules"
-                  onPress={() => open("rules")}
-                />
-              )}
-              <T>
-                {n} available ·{" "}
-                {config.mode === "Both" ? p.count * p.size : n - p.bench}{" "}
-                places ·{" "}
-                {config.mode === "Both" ? Math.max(0, p.extra) : p.bench}{" "}
-                remaining
-              </T>
-              <T bold>{summary}</T>
-              <Btn primary label="Done" onPress={close} />
-            </>
-          )}
-        </Sheet>
-      ) : sheet === "paste" ? (
+      {sheet === "paste" ? (
         <Sheet title="Paste players" close={close}>
           <Btn
             label="Read clipboard"
@@ -452,11 +382,13 @@ export function Home() {
             <Switch
               accessibilityLabel="Remove numbering"
               value={removeNumbering}
-              onValueChange={setRemoveNumbering}
+              onValueChange={(v) => {
+                setRemoveNumbering(v);
+                // Rewrite the pasted text itself, not just the preview.
+                if (v) paste(parse(bulk, true).join("\n"));
+              }}
             />
           </Row>
-          <T bold>{names.length} players</T>
-          <T>{names.join(" · ")}</T>
           <Row>
             <Btn
               flex

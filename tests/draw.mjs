@@ -139,6 +139,25 @@ test("balancing spreads keepers and respects skill levels", () => {
     );
   }
 });
+test("substitutes are first come, first served: overflow in list order", () => {
+  const roster = players.slice(0, 41),
+    config = { ...defaults, mode: "Both", count: 4, size: 8, bench: true },
+    r = draw([...roster, { id: "away", name: "Test", out: true }], config, randomInt);
+  assert.deepEqual(r.teams.map((t) => t.players.length), [8, 8, 8, 8]);
+  assert.deepEqual(
+    r.teams.flatMap((t) => t.players).map((p) => p.id).sort((a, b) => a - b),
+    roster.slice(0, 32).map((p) => p.id),
+  );
+  assert.deepEqual(r.bench.map((p) => p.id), roster.slice(32).map((p) => p.id));
+  // A locked player beyond the starting places fails loudly, never silently benched.
+  assert.throws(() =>
+    draw(
+      roster.map((p, i) => (i === 40 ? { ...p, lock: 1 } : p)),
+      config,
+      randomInt,
+    ),
+  );
+});
 test("protected players stay off the bench and impossible locks fail", () => {
   const roster = players
     .slice(0, 9)

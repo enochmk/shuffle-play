@@ -15,8 +15,8 @@ by [Enoch Klufio](https://github.com/enochmk) ([@enochmk](https://github.com/eno
 ## Your first draw
 
 1. Choose **Paste list** and paste names from a chat, or tap **Load 32 players**. Tap a name on the roster to mark that person absent.
-2. Open **Setup**. Choose **Teams** to fix the team count, **Size** to calculate how many teams fit, or **Both** to set both numbers. Choose **Bench** to reserve extras. **Distribute** spreads them as evenly as possible and can exceed a target size.
-3. Tap **Shuffle teams**. Select two players to swap, or select one and choose **Move here**. Manual edits can override the draw rules.
+2. Open **Modes**. Choose **Teams** to fix the team count, **Size** to calculate how many teams fit, or **Both** to set both numbers. Choose **Bench** so extras become substitutes: players are first come, first served, so the first starters fill the teams (for example 4 teams of 8 use the first 32 names) and everyone after them is a substitute. **Distribute** spreads extras as evenly as possible and can exceed a target size.
+3. Tap **Shuffle teams**. The animation generates the teams, then the substitutes. Tap a team card to open its full list, select two players to swap, or select one and choose **Move here**. Manual edits can override the draw rules.
 4. Use **Share** for a PNG or plain text. Use **Fixtures** for matches, scores and a countdown. Keep fixtures open while timing. Background alerts depend on device permissions.
 
 **Groups** keeps full membership between games. **History** stores independent draws, including edits and scores. **Settings** controls appearance, feedback, defaults, exports and JSON backup. Restoring replaces local records after confirmation.
@@ -33,7 +33,7 @@ Shake detection starts enabled on Android and iOS. Turn it off under **Settings 
 
 ## Draw rules
 
-The default uses Fisher–Yates with random 32-bit values and rejection sampling. Identical names have independent IDs. Under **Setup → Balancing, captains and rules**, set skill from 1 to 5, position, a one-based team lock, or a relationship between two players. Zero unlocks a player. Locked and paired players are protected from the bench. The optional balancing heuristic favours teams with lower combined skill per slot and fewer matching positions. It does not guarantee optimal skill parity. A bounded search reports conflicts or search exhaustion.
+The default uses Fisher–Yates with random 32-bit values and rejection sampling. Identical names have independent IDs. Under **Setup → Balancing, captains and rules**, set skill from 1 to 5, position, a one-based team lock, or a relationship between two players. Zero unlocks a player. With Bench extras, a locked or paired player beyond the starting places fails loudly instead of being silently benched — move them earlier in the list or remove the lock or rule. The optional balancing heuristic favours teams with lower combined skill per slot and fewer matching positions. It does not guarantee optimal skill parity. A bounded search reports conflicts or search exhaustion.
 
 Round robin awards 3 points for a win, 1 for a draw and 0 for a loss. Goal difference and goals scored break ties. Knockout requires a decisive score including penalties. A team without an opponent advances.
 
@@ -63,6 +63,6 @@ Run `npx expo export --platform android --platform ios` to check production JS b
 
 **Enoch Klufio** — [github.com/enochmk](https://github.com/enochmk) · enochmk94@gmail.com
 
-Creator of ShufflePlay, based in Accra, Ghana. Offline-first Expo / React Native app (`com.enochmk.shuffler`); state stays on-device, with no account, backend, ads, or analytics.
+Software developer based in Accra, Ghana, building mobile apps, web apps, USSD services and backend systems. Creator of ShufflePlay, an offline-first Expo / React Native app (`com.enochmk.shuffler`); state stays on-device, with no account, backend, ads, or analytics.
 
 [Product plan](PLAN.md) · [Release checklist and listing](docs/release.md) · [Privacy](docs/privacy.md) · [Releases](https://github.com/enochmk/shuffle-play/releases)

@@ -5,7 +5,7 @@ import { Page, T, Row, Card, Choices, Btn, useTheme } from "./ui";
 import { useApp, initial, notice, confirmAction } from "./state";
 import { backup, restore } from "./files";
 import { schema } from "./backup";
-import { Setup } from "./home";
+import { Setup } from "./modes";
 import { templates } from "./export";
 import { fontLabel, fontScales, sizes } from "./shareCore";
 export function Preferences() {

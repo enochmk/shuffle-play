@@ -1,26 +1,17 @@
-import { Deal } from "./kit";
 import { useShake } from "./use-shake";
 import { useFocusEffect } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
-import { memo, useRef, useState, useEffect, useCallback } from "react";
-import { View, Pressable, BackHandler, Switch } from "react-native";
-import {
-  Pencil,
-  Shuffle,
-  Undo2,
-  Share2,
-  ArrowLeft,
-  Users,
-  Lock,
-  Unlock,
-  CheckCircle2,
-  Circle,
-} from "lucide-react-native";
+import { useState, useEffect, useCallback } from "react";
+import { Pressable, View, BackHandler, Switch } from "react-native";
+import { Undo2, CheckCircle2, Circle } from "lucide-react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
-import { Page, Card, T, Btn, Row, Choices, Sheet, Field, useTheme } from "./ui";
+import { Card, T, Btn, Row, Sheet, useTheme } from "./ui";
+import { Reveal } from "./reveal";
+import { PresentationScreen } from "./presentation";
+import { TeamDetailScreen } from "./teamDetail";
 import { useApp, notice, confirmAction } from "./state";
 import {
   teamIds,
@@ -28,106 +19,15 @@ import {
   summarizeReshuffle,
   type ReshuffleSummary,
 } from "./partial";
-import { colors, type Player, type Session, type Team } from "./draw";
+import type { Player, Session, Team } from "./draw";
 import { formatMatchDateTime } from "./shareCore";
-function Reveal({ done, teams }: { teams: Team[]; done: () => void }) {
-  useEffect(() => {
-    // Last kit finishes at (shown-1)*100ms delay + 400ms spring.
-    const shown = Math.min(teams.length, 4);
-    const timer = setTimeout(done, (shown - 1) * 100 + 450);
-    return () => clearTimeout(timer);
-  }, [done, teams.length]);
-  return (
-    <Page title="Drawing teams" footer={<Btn label="Skip" onPress={done} />}>
-      <Card
-        style={{
-          backgroundColor: "#073c31",
-          alignItems: "center",
-          paddingVertical: 38,
-        }}
-      >
-        <T color="#bdfa68" bold>
-          {teams.length} TEAMS
-        </T>
-        <View
-          style={{
-            height: 230,
-            alignItems: "center",
-            justifyContent: "center",
-            width: "100%",
-          }}
-        >
-          {teams.slice(0, 4).map((team, i) => (
-            <Deal
-              key={i}
-              color={team.color}
-              count={Math.min(teams.length, 4)}
-              index={i}
-            />
-          ))}
-        </View>
-        <T color="white" bold size={22}>
-          Dealing the kits…
-        </T>
-      </Card>
-    </Page>
-  );
-}
-const PlayerRow = memo(function PlayerRow({
-  p,
-  rank,
-  teamIndex,
-  selected,
-  captain,
-  moved,
-  soft,
-  muted,
-  onPress,
-}: {
-  p: Player;
-  rank: number;
-  teamIndex: number;
-  selected: boolean;
-  captain: boolean;
-  moved: boolean;
-  soft: string;
-  muted: string;
-  onPress: (i: number, p: Player) => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      style={({ pressed }) => ({
-        minHeight: 44,
-        justifyContent: "center",
-        padding: 4,
-        borderRadius: 8,
-        backgroundColor: selected || moved ? soft : "transparent",
-        opacity: pressed ? 0.6 : 1,
-      })}
-      onPress={() => onPress(teamIndex, p)}
-    >
-      <Row>
-        <T size={12} color={muted}>
-          {rank}
-        </T>
-        <T flex>
-          {p.name}
-          {captain ? " ©" : ""}
-        </T>
-      </Row>
-    </Pressable>
-  );
-});
 export function Results({ s }: { s: Session }) {
   const { generate, partial, patch, save, data, reveal, show, back, previous } =
       useApp(),
     c = useTheme(),
     reduced = useReducedMotion();
   const [fixtures, display] = useState(false);
-  const [view, mode] = useState("Grid"),
-    [index, select] = useState(0),
-    [edit, open] = useState(-1),
+  const [detail, setDetail] = useState(-1),
     [name, rename] = useState(""),
     [color, tint] = useState(""),
     [chosen, pick] = useState(""),
@@ -158,12 +58,12 @@ export function Results({ s }: { s: Session }) {
         else if (partialOpen) setPartialOpen(false);
         else if (changesOpen) setChangesOpen(false);
         else if (fixtures) display(false);
-        else if (edit >= 0) open(-1);
+        else if (detail >= 0) setDetail(-1);
         else back();
         return true;
       });
       return () => sub.remove();
-    }, [back, share, partialOpen, changesOpen, fixtures, edit]),
+    }, [back, share, partialOpen, changesOpen, fixtures, detail]),
   );
   const reshuffle = useCallback(() => generate(s), [generate, s]);
   useShake(
@@ -172,7 +72,7 @@ export function Results({ s }: { s: Session }) {
       !fixtures &&
       !share &&
       !partialOpen &&
-      edit < 0 &&
+      detail < 0 &&
       !chosen,
     reshuffle,
   );
@@ -251,22 +151,18 @@ export function Results({ s }: { s: Session }) {
       bench: next[next.length - 1].players,
     });
   }
-  const movingRef = useRef(moving);
-  const moveRef = useRef<(i: number, other?: string) => void>(() => {});
-  useEffect(() => {
-    movingRef.current = moving;
-    moveRef.current = move;
-  });
-  const pressPlayer = useCallback((i: number, p: Player) => {
-    if (movingRef.current) moveRef.current(i, p.id);
+  function pressDetail(p: Player) {
+    if (moving) move(detail, p.id);
     else pick(p.id);
-  }, []);
+  }
   if (reveal && !reduced)
-    return <Reveal teams={s.teams} done={() => show(false)} />;
-  function start(i: number) {
-    open(i);
+    return (
+      <Reveal teams={s.teams} substitutes={s.bench.length} done={() => show(false)} />
+    );
+  function openDetail(i: number) {
     rename(all[i]?.name ?? s.title);
     tint(all[i]?.color ?? "");
+    setDetail(i);
   }
   const eligibleIds = ids.filter((id) => !locked.includes(id)),
     canRun =
@@ -281,6 +177,28 @@ export function Results({ s }: { s: Session }) {
     buzz();
     setSelectedIds((v) =>
       v.includes(id) ? v.filter((x) => x !== id) : [...v, id],
+    );
+  }
+  function startOver() {
+    const saved = data.history.some((h) => h.id === s.id);
+    confirmAction(
+      saved
+        ? "Start a new draw? This draw stays in History and your roster is kept."
+        : "Start over? This draw has not been saved — it will be discarded. Your roster is kept.",
+      () => patch({ current: null }),
+    );
+  }
+  function clearRoster() {
+    confirmAction(
+      "Clear the roster and start over? Saved draws in History are not affected.",
+      () =>
+        patch({
+          players: [],
+          current: null,
+          title: "Matchday",
+          matchDate: "",
+          config: data.prefs.defaults,
+        }),
     );
   }
   function runPartial() {
@@ -303,247 +221,123 @@ export function Results({ s }: { s: Session }) {
       );
     else go();
   }
+  if (detail >= 0) {
+    const t = all[detail],
+      isSubs = detail >= s.teams.length;
+    return (
+      <TeamDetailScreen
+        name={t.name}
+        players={t.players}
+        captainId={t.captain}
+        isSubs={isSubs}
+        locked={isSubs ? undefined : locked.includes(ids[detail])}
+        nameDraft={name}
+        colorDraft={color}
+        onName={rename}
+        onColor={tint}
+        onSaveEdit={
+          isSubs
+            ? undefined
+            : () => {
+                if (!name.trim()) return;
+                change({
+                  ...s,
+                  teams: s.teams.map((x, i) =>
+                    i === detail ? { ...x, name: name.trim(), color } : x,
+                  ),
+                });
+              }
+        }
+        movingName={moving?.name}
+        canMoveHere={from !== detail}
+        selectedId={chosen}
+        movedIds={movedIds}
+        onBack={() => setDetail(-1)}
+        onToggleLock={isSubs ? undefined : () => toggleLock(detail)}
+        onPressPlayer={pressDetail}
+        onMoveHere={() => move(detail)}
+        onCancelMove={() => pick("")}
+      />
+    );
+  }
   return (
-    <Page
-      title={s.title || "Matchday"}
-      right={
-        <Row>
-          <Btn
-            only
-            quiet
-            label="Rename draw"
-            icon={Pencil}
-            onPress={() => start(s.teams.length + 1)}
-          />
-          <Btn
-            label="Roster"
-            icon={Users}
-            onPress={() => patch({ current: null })}
-          />
-        </Row>
-      }
-      footer={
-        <>
-          <Row>
-            <Btn
-              flex
-              label="Partial reshuffle"
-              icon={Shuffle}
-              onPress={() => {
-                setSelectedIds([]);
-                setPartialOpen(true);
-              }}
-            />
-          </Row>
-          <Row>
-            <Btn
-              flex
-              primary
-              label="Shuffle again"
-              icon={Shuffle}
-              onPress={reshuffle}
-            />
-            <Btn label="Share" icon={Share2} onPress={() => exporting(true)} />
-          </Row>
-        </>
-      }
-    >
-      {s.matchDate && (
-        <T color={c.brand} bold>
-          Match · {formatMatchDateTime(s.matchDate, data.prefs.matchTime)}
-        </T>
-      )}
-      {s.quick && (
-        <T color={c.muted}>Quick Mode · standard random draw</T>
-      )}
-      {previous && (
-        <Btn label="Previous shuffle" icon={ArrowLeft} onPress={back} />
-      )}
-      <T bold>
-        {all.reduce((n, t) => n + t.players.length, 0)} players ·{" "}
-        {s.teams.length} teams · {s.bench.length} subs
-      </T>
-      {summary && (
-        <Card>
-          <Row>
-            <T bold flex>
-              ✓ Partial reshuffle complete
-            </T>
-            <Btn label="Dismiss" quiet onPress={() => hideSummary(true)} />
-          </Row>
-          <T>
-            Teams reshuffled {summary.teamsReshuffled} · Teams unchanged{" "}
-            {summary.teamsUnchanged}
-          </T>
-          <T>
-            Players moved {summary.playersMoved} · Players retained{" "}
-            {summary.playersRetained}
-          </T>
-          <T>
-            Captains preserved {summary.captainsPreserved} · Substitutes
-            changed {summary.substitutesChanged}
-          </T>
-          <Row>
-            <Btn label="View changes" onPress={() => setChangesOpen(true)} />
-            <Btn label="Undo" icon={Undo2} onPress={back} />
-          </Row>
-        </Card>
-      )}
-      <Row wrap>
-        <Btn
-          label="Lock all teams"
-          quiet
-          onPress={() => setLocked([...ids])}
-        />
-        <Btn label="Unlock all teams" quiet onPress={() => setLocked([])} />
-      </Row>
-      <Row wrap>
-        <Btn label="Fixtures" onPress={() => display(true)} />
-        <Choices items={["Grid", "List", "Solo"]} value={view} set={mode} />
-      </Row>
-      {fixtures && <Matches s={s} close={() => display(false)} />}
-      {view === "Solo" && (
-        <Row wrap>
-          {all.map((t, i) => (
-            <Btn
-              key={i}
-              label={t.name}
-              primary={index === i}
-              onPress={() => select(i)}
-            />
-          ))}
-        </Row>
-      )}
-      <Row wrap>
-        <T flex color={c.muted}>
-          {moving
-            ? "Swap " + moving.name + " or choose a destination"
-            : "Tap two names to swap players"}
-        </T>
-        {moving && <Btn label="Cancel" onPress={() => pick("")} />}
-        {undo && (
-          <Btn
-            icon={Undo2}
-            label="Undo"
-            onPress={() => {
-              save({ ...undo, competition: s.competition, star: s.star });
-              remember(undefined);
-              pick("");
-            }}
-          />
-        )}
-      </Row>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {all.map((t, i) =>
-          (view === "Solo" && i !== index) ||
-          (!t.players.length && !moving && view !== "Solo") ? null : (
-            <Card
-              key={i < s.teams.length ? ids[i] : "subs"}
-              style={{
-                width: view === "Grid" ? "48%" : "100%",
-                padding: 10,
-                borderTopWidth: 5,
-                borderTopColor: t.color,
-                gap: 2,
-              }}
-            >
-              <Row>
-                <T bold flex size={17}>
-                  {t.name} · {t.players.length}
+    <>
+      <PresentationScreen
+        title={s.title || "Matchday"}
+        total={all.reduce((n, t) => n + t.players.length, 0)}
+        entries={all.map((t, i) => ({
+          key: i < s.teams.length ? ids[i] : "subs",
+          name: t.name,
+          color: t.color,
+          count: t.players.length,
+          captainName: t.players.find((x) => x.id === t.captain)?.name,
+          locked: i < s.teams.length ? locked.includes(ids[i]) : undefined,
+          isSubs: i >= s.teams.length,
+        }))}
+        movingName={moving?.name}
+        hasUndo={!!undo}
+        hasPrevious={!!previous}
+        quick={!!s.quick}
+        saved={data.history.some((h) => h.id === s.id)}
+        notice={
+          <>
+            {s.matchDate && (
+              <T color={c.brand} bold>
+                Match · {formatMatchDateTime(s.matchDate, data.prefs.matchTime)}
+              </T>
+            )}
+            {summary && (
+              <Card>
+                <Row>
+                  <T bold flex>
+                    ✓ Partial reshuffle complete
+                  </T>
+                  <Btn label="Dismiss" quiet onPress={() => hideSummary(true)} />
+                </Row>
+                <T>
+                  Teams reshuffled {summary.teamsReshuffled} · Teams unchanged{" "}
+                  {summary.teamsUnchanged}
                 </T>
-                {i < s.teams.length && (
-                  <>
-                    <Btn
-                      label={
-                        (locked.includes(ids[i]) ? "Unlock team " : "Lock team ") +
-                        t.name
-                      }
-                      icon={locked.includes(ids[i]) ? Lock : Unlock}
-                      only
-                      quiet
-                      onPress={() => toggleLock(i)}
-                    />
-                    <Btn
-                      label={"Edit " + t.name}
-                      icon={Pencil}
-                      only
-                      quiet
-                      onPress={() => start(i)}
-                    />
-                  </>
-                )}
-              </Row>
-              {t.players.map((p, j) => (
-                <PlayerRow
-                  key={p.id}
-                  p={p}
-                  rank={j + 1}
-                  teamIndex={i}
-                  selected={chosen === p.id}
-                  captain={p.id === t.captain}
-                  moved={movedIds.has(p.id)}
-                  soft={c.soft}
-                  muted={c.muted}
-                  onPress={pressPlayer}
-                />
-              ))}
-              {moving && from !== i && (
-                <Btn label="Move here" onPress={() => move(i)} />
-              )}
-            </Card>
-          ),
-        )}
-      </View>
-      {!data.history.some((h) => h.id === s.id) && (
-        <Btn label="Save to history" onPress={() => save(s, true)} />
-      )}
-      {edit >= 0 && (
-        <Sheet title="Rename" close={() => open(-1)}>
-          <Field
-            placeholder={edit < s.teams.length ? "Team name" : "Draw name"}
-            value={name}
-            onChangeText={rename}
-          />
-          {edit < s.teams.length && (
-            <Row wrap>
-              {colors.map((v) => (
-                <Pressable
-                  key={v}
-                  accessibilityLabel={v}
-                  onPress={() => tint(v)}
-                  style={({ pressed }) => ({
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    backgroundColor: v,
-                    borderWidth: v === color ? 4 : 0,
-                    borderColor: c.ink,
-                    opacity: pressed ? 0.6 : 1,
-                  })}
-                />
-              ))}
-            </Row>
-          )}
-          <Btn
-            label="Save"
-            primary
-            disabled={!name.trim()}
-            onPress={() => {
-              change(
-                edit >= s.teams.length
-                  ? { ...s, title: name.trim() }
-                  : {
-                      ...s,
-                      teams: s.teams.map((t, i) =>
-                        i === edit ? { ...t, name: name.trim(), color } : t,
-                      ),
-                    },
-              );
-              open(-1);
-            }}
-          />
-        </Sheet>
-      )}
+                <T>
+                  Players moved {summary.playersMoved} · Players retained{" "}
+                  {summary.playersRetained}
+                </T>
+                <T>
+                  Captains preserved {summary.captainsPreserved} · Substitutes
+                  changed {summary.substitutesChanged}
+                </T>
+                <Row>
+                  <Btn label="View changes" onPress={() => setChangesOpen(true)} />
+                  <Btn label="Undo" icon={Undo2} onPress={back} />
+                </Row>
+              </Card>
+            )}
+          </>
+        }
+        onOpen={openDetail}
+        onShuffleAgain={reshuffle}
+        onShare={() => exporting(true)}
+        onPartial={() => {
+          setSelectedIds([]);
+          setPartialOpen(true);
+        }}
+        onFixtures={() => display(true)}
+        onLockAll={() => setLocked([...ids])}
+        onUnlockAll={() => setLocked([])}
+        onUndo={() => {
+          if (!undo) return;
+          save({ ...undo, competition: s.competition, star: s.star });
+          remember(undefined);
+          pick("");
+        }}
+        onCancelMove={() => pick("")}
+        onPrevious={back}
+        onRenameDraw={(title) => change({ ...s, title })}
+        onSaveHistory={() => save(s, true)}
+        onNewDraw={startOver}
+        onClearRoster={clearRoster}
+      />
+      {fixtures && <Matches s={s} close={() => display(false)} />}
       {partialOpen && (
         <Sheet title="Partial reshuffle" close={() => setPartialOpen(false)}>
           <T color={c.muted}>
@@ -662,6 +456,6 @@ export function Results({ s }: { s: Session }) {
         </Sheet>
       )}
       {share && <Export s={s} close={() => exporting(false)} />}
-    </Page>
+    </>
   );
 }

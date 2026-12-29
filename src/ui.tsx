@@ -205,10 +205,12 @@ export function Page({
   children,
   footer,
   right,
+  left,
 }: Child & {
   title: string;
   footer?: React.ReactNode;
   right?: React.ReactNode;
+  left?: React.ReactNode;
 }) {
   let c = useTheme();
   return (
@@ -222,6 +224,7 @@ export function Page({
       >
         <View style={{ paddingHorizontal: 18, paddingVertical: 12 }}>
           <Row>
+            {left}
             {title === "ShufflePlay" && (
               <Image
                 source={require("../assets/icon.png")}
