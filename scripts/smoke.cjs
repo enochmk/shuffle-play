@@ -28,24 +28,45 @@ async function smoke() {
     await wait("Paste list");
     assert.equal(await page.getByText("Load 32 players").count(), 0);
     await snap("home");
+    // Paste on Home lands on the roster preview.
     await tap("Paste list");
     await page
       .getByPlaceholder("One name per line")
       .fill("1. A\n2. B\n3. C\n4. D");
     await tap("Append");
-    await wait("Players · 4");
-    await tap("Clear");
+    await wait("Starting players");
+    await snap("roster");
+    await tap("Clear roster");
+    await wait("Clear roster?");
+    await snap("clear-roster");
+    await tap("Cancel");
+    await page.getByText("Clear roster?").waitFor({ state: "detached" });
+    await wait("Starting players");
+    await page
+      .getByRole("button", { name: "Clear roster", exact: true })
+      .last()
+      .click();
+    await wait("Clear roster?");
+    await page
+      .getByRole("button", { name: "Clear roster", exact: true })
+      .last()
+      .click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await wait("Who’s playing?");
+    // Single entry also lands on the roster preview.
     await page.getByPlaceholder("Enter player names").fill("Player 1");
     await page.getByRole("button", { name: "Add player", exact: true }).click();
-    await wait("Players · 1");
-    await tap("Paste list");
-    await page.getByPlaceholder("One name per line").fill(
-      Array.from({ length: 31 }, (_, i) => "Player " + (i + 2)).join("\n"),
-    );
-    await tap("Append");
-    await wait("Players · 32");
-    await snap("roster");
-    await tap("Groups");
+    await wait("Starting players");
+    // Add the rest through the roster add-players popup.
+    await page.getByRole("button", { name: "Add players", exact: true }).click();
+    await page
+      .getByPlaceholder("Enter player names — one per line")
+      .fill(Array.from({ length: 31 }, (_, i) => "Player " + (i + 2)).join("\n"));
+    await wait("31 players detected");
+    await snap("add-players");
+    await page.getByRole("button", { name: "Add players", exact: true }).last().click();
+    await page.getByText(/32 players · 4 teams/).first().waitFor();
+    await page.getByText("Groups", { exact: true }).last().click();
     await tap("Save roster · 32");
     await tap("Save group");
     await wait("Load 32 players");
@@ -53,28 +74,33 @@ async function smoke() {
     await tap("Show 26 more");
     await tap("Show fewer");
     await tap("Load 32 players");
-    await tap("Modes");
-    await tap("Both");
-    await wait("Players per team");
+    // Home Shuffle teams opens the roster preview (no generation yet).
+    await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().click();
+    await wait("Starting players");
+    await page.getByRole("button", { name: "Modes", exact: true }).last().click();
+    await page.getByRole("button", { name: "Both", exact: true }).last().click();
+    await page.getByText("Players per team", { exact: true }).last().waitFor();
     await snap("modes");
-    await page.getByRole("button", { name: "Back", exact: true }).click();
-    await wait("Shuffle teams");
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
+    await page.getByText(/32 players · 4 teams/).first().waitFor();
     await page.getByRole("button", { name: "Modes" }).first().click();
-    await wait("Players per team");
-    await tap("Teams");
+    await page.getByText("Players per team", { exact: true }).last().waitFor();
+    await page.getByRole("button", { name: "Teams", exact: true }).last().click();
     await page.waitForURL("**/modes");
     await page.goBack();
-    await wait("Shuffle teams");
-    await tap("Modes");
+    await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().waitFor();
+    await page.getByRole("button", { name: "Modes", exact: true }).last().click();
     await page.getByLabel("Quick Mode").click();
     await page.getByText(/Match date/).click();
     await page.getByLabel("Next month").click();
     await page.getByLabel(/^\d{4}-\d\d-15$/).click();
     await tap("Done");
-    await tap("Shuffle teams");
+    // Generate starters only, review full team lists, then accept.
+    await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().click();
     await page.getByText(/Match ·/).first().waitFor();
-    await wait("32 players · 4 teams · 0 subs");
-    await snap("results");
+    await page.getByText(/32 players · 4 teams · 0 subs/).first().waitFor();
+    await wait("Accept starting teams");
+    await snap("starters");
     await page.getByRole("button", { name: "Edit draw name" }).click();
     await page.getByPlaceholder("Draw name").fill("Saturday league");
     await tap("Rename draw");
@@ -92,16 +118,18 @@ async function smoke() {
       await tap("Back to all teams");
     }
     await wait("Undo");
+    // No substitutes in this draw: accepting finalizes straight to results.
+    await tap("Accept starting teams");
+    await wait("✓ Teams confirmed");
+    assert.equal(await page.getByText("Shuffle again").count(), 0);
+    assert.equal(await page.getByText("Accept starting teams").count(), 0);
+    await snap("results");
     await tap("Fixtures");
     await tap("Record score");
     await wait("Round 1 · Final 0–0");
     await close();
-    await tap("Undo");
-    await tap("Fixtures");
-    await wait("Round 1 · Final 0–0");
-    await close();
-    console.log("Swap, score and undo passed");
-    await tap("Share");
+    console.log("Edit, accept, read-only final and score passed");
+    await tap("Share teams");
     await wait("Save PNG");
     await snap("share");
     const file = page.waitForEvent("download");
@@ -110,21 +138,22 @@ async function smoke() {
     assert.equal(png.suggestedFilename(), "teams.png");
     await close();
     await page.reload();
-    await wait("Shuffle again");
+    await wait("✓ Teams confirmed");
     await tap("History");
     await tap("Open draw");
-    await wait("Fixtures");
+    await wait("✓ Teams confirmed");
+    assert.equal(await page.getByText("Clear roster").count(), 0);
     await tap("Settings");
     await tap("Team defaults");
-    await tap("Both");
+    await page.getByRole("button", { name: "Both", exact: true }).last().click();
     await wait("Number of teams");
-    await wait("Players per team");
+    await page.getByText("Players per team", { exact: true }).last().waitFor();
     await snap("team-defaults");
-    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
     await tap("Appearance");
     await tap("Dark");
     await snap("dark");
-    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
     await tap("About");
     await wait("Enoch Klufio");
     await wait("+233500025938");
