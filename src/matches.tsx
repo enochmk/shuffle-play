@@ -116,6 +116,16 @@ function ScoreCard({
 }) {
   const [a, setA] = useState(score?.[0] ?? 0),
     [b, setB] = useState(score?.[1] ?? 0);
+  const recorded = score ? score.join("-") : "";
+  const [seen, setSeen] = useState(recorded);
+  if (recorded !== seen) {
+    // Reflect external changes (cleared later rounds, undo) instead of
+    // leaving stale local scores on screen.
+    setSeen(recorded);
+    const [x, y] = recorded ? recorded.split("-").map(Number) : [0, 0];
+    setA(x);
+    setB(y);
+  }
   return (
     <Card>
       <T bold>

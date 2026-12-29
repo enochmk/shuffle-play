@@ -1,7 +1,21 @@
 import { appName } from "./brand";
 import { previousDraw } from "./reshuffle";
-import React, { createContext, useContext, useState, useRef } from "react";
-import { Alert, Platform, useColorScheme, Text } from "react-native";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffect,
+} from "react";
+import {
+  Alert,
+  AppState,
+  Platform,
+  useColorScheme,
+  Text,
+} from "react-native";
 import * as Crypto from "expo-crypto";
 import { read, write } from "./storage";
 import { type Player, type Session, defaults, draw, randomIndex } from "./draw";
@@ -26,6 +40,7 @@ export const initial = {
   players: [] as Player[],
   config: defaults,
   title: "Matchday",
+  matchDate: "",
   groups: [] as Group[],
   history: [] as Session[],
   current: null as Session | null,
@@ -48,77 +63,121 @@ function useModel() {
   const [data, set] = useState<Data>(() => {
     const stored = JSON.parse(read() || "null");
     return stored
-      ? { ...stored, prefs: { ...initial.prefs, ...stored.prefs } }
+      ? { ...initial, ...stored, prefs: { ...initial.prefs, ...stored.prefs } }
       : initial;
   });
   const [failure, fail] = useState(false);
   const [reveal, show] = useState(false);
   const latest = useRef(data);
-  const [temporary, setTemporary] = useState<Session[]>([]);
-  const previous = previousDraw(data.current, data.history, temporary);
-  function back() {
-    show(false);
-    patch({ current: previous ?? null });
-    if (previous) setTemporary(temporary.filter((t) => t.id !== previous.id));
-  }
-  function patch(v: Partial<Data>) {
-    if (v.current === null || v.version !== undefined) setTemporary([]);
-    const next = { ...latest.current, ...v };
-    latest.current = next;
-    set(next);
+  const [temporary, setTemporaryState] = useState<Session[]>([]);
+  const temporaryRef = useRef(temporary);
+  const persistTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastGenerate = useRef(0);
+  const setTemporary = useCallback((next: Session[]) => {
+    temporaryRef.current = next;
+    setTemporaryState(next);
+  }, []);
+  // Persisting serializes the whole history. Coalesce bursts (typing,
+  // steppers, rapid toggles) into one write instead of blocking the
+  // tap/keystroke that triggered each patch; flush on backgrounding.
+  const flush = useCallback(() => {
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    persistTimer.current = undefined;
     try {
-      write(JSON.stringify(next));
+      write(JSON.stringify(latest.current));
       fail(false);
     } catch {
       fail(true);
     }
-  }
-  function save(s: Session, force = false) {
-    const found = data.history.some((h) => h.id === s.id);
-    patch({
-      current: s,
-      history: found
-        ? data.history.map((h) => (h.id === s.id ? s : h))
-        : force || data.prefs.auto
-          ? [s, ...data.history]
-          : data.history,
+  }, []);
+  const patch = useCallback(
+    (v: Partial<Data>) => {
+      if (v.current === null || v.version !== undefined) setTemporary([]);
+      const next = { ...latest.current, ...v };
+      latest.current = next;
+      set(next);
+      if (persistTimer.current) clearTimeout(persistTimer.current);
+      persistTimer.current = setTimeout(flush, 250);
+    },
+    [flush, setTemporary],
+  );
+  useEffect(() => {
+    const app = AppState.addEventListener("change", (s) => {
+      if (s !== "active") flush();
     });
-  }
-  function generate(previous?: Session) {
-    const config = previous?.config ?? data.config;
-    const roster = previous
-      ? [...previous.teams.flatMap((t) => t.players), ...previous.bench]
-      : data.players;
-    try {
-      let buf = new Uint32Array(128),
-        index = 128;
-      const result = draw(roster, config, (n) =>
-        randomIndex(n, () => {
-          if (index === 128) {
-            Crypto.getRandomValues(buf);
-            index = 0;
-          }
-          return buf[index++];
-        }),
-      );
-      const id = uid();
-      if (previous && !data.history.some((h) => h.id === previous.id)) {
-        setTemporary((old) => [previous, ...old].slice(0, 50));
-      }
-      save({
-        previousId: previous?.id,
-        ...result,
-        title: previous?.title ?? data.title,
-        config,
-        id,
-        date: Date.now(),
+    return () => app.remove();
+  }, [flush]);
+  const previous = previousDraw(data.current, data.history, temporary);
+  const back = useCallback(() => {
+    const cur = latest.current,
+      prev = previousDraw(cur.current, cur.history, temporaryRef.current);
+    show(false);
+    patch({ current: prev ?? null });
+    if (prev)
+      setTemporary(temporaryRef.current.filter((t) => t.id !== prev.id));
+  }, [patch, setTemporary]);
+  const save = useCallback(
+    (s: Session, force = false) => {
+      const cur = latest.current,
+        found = cur.history.some((h) => h.id === s.id);
+      patch({
+        current: s,
+        history: found
+          ? cur.history.map((h) => (h.id === s.id ? s : h))
+          : force || cur.prefs.auto
+            ? [s, ...cur.history]
+            : cur.history,
       });
-      show(data.prefs.motion);
-    } catch (e) {
-      notice(String(e));
-    }
-  }
-  return { data, patch, generate, save, reveal, show, failure, previous, back };
+    },
+    [patch],
+  );
+  const generate = useCallback(
+    (prev?: Session) => {
+      // Ignore duplicate taps/shakes landing before the reveal mounts.
+      const now = Date.now();
+      if (now - lastGenerate.current < 600) return;
+      const cur = latest.current,
+        config = prev?.config ?? cur.config,
+        roster = prev
+          ? [...prev.teams.flatMap((t) => t.players), ...prev.bench]
+          : cur.players;
+      try {
+        let buf = new Uint32Array(128),
+          index = 128;
+        const result = draw(roster, config, (n) =>
+          randomIndex(n, () => {
+            if (index === 128) {
+              Crypto.getRandomValues(buf);
+              index = 0;
+            }
+            return buf[index++];
+          }),
+        );
+        lastGenerate.current = now;
+        const id = uid();
+        if (prev && !cur.history.some((h) => h.id === prev.id)) {
+          setTemporary([prev, ...temporaryRef.current].slice(0, 50));
+        }
+        save({
+          previousId: prev?.id,
+          ...result,
+          title: prev?.title ?? cur.title,
+          config,
+          id,
+          date: now,
+          matchDate: prev ? prev.matchDate : cur.matchDate || undefined,
+        });
+        show(cur.prefs.motion);
+      } catch (e) {
+        notice(String(e));
+      }
+    },
+    [save, setTemporary],
+  );
+  return useMemo(
+    () => ({ data, patch, generate, save, reveal, show, failure, previous, back }),
+    [data, patch, generate, save, reveal, failure, previous, back],
+  );
 }
 const Context = createContext<ReturnType<typeof useModel>>(null!);
 export const useApp = () => useContext(Context);
@@ -129,26 +188,27 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const c = (p.theme === "System" ? system === "dark" : p.theme === "Dark")
     ? night
     : light;
+  const theme = useMemo(
+    () =>
+      p.accent === "Green"
+        ? c
+        : {
+            ...c,
+            brand:
+              p.accent === "Ocean"
+                ? c.dark
+                  ? "#7dcaff"
+                  : "#145fa6"
+                : c.dark
+                  ? "#e0afff"
+                  : "#8235a6",
+            soft: c.dark ? "#263047" : "#edf0fa",
+          },
+    [p.accent, c],
+  );
   return (
     <Context.Provider value={model}>
-      <Theme.Provider
-        value={
-          p.accent === "Green"
-            ? c
-            : {
-                ...c,
-                brand:
-                  p.accent === "Ocean"
-                    ? c.dark
-                      ? "#7dcaff"
-                      : "#145fa6"
-                    : c.dark
-                      ? "#e0afff"
-                      : "#8235a6",
-                soft: c.dark ? "#263047" : "#edf0fa",
-              }
-        }
-      >
+      <Theme.Provider value={theme}>
         {model.failure && (
           <Text style={{ backgroundColor: "#ffc" }}>
             Storage full. Changes are temporary.

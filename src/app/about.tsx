@@ -1,0 +1,97 @@
+import { Image, View, Linking, Pressable } from "react-native";
+import { useRouter } from "expo-router";
+import {
+  ArrowUpRight,
+  ArrowLeft,
+  MessageCircle,
+  Ghost,
+  AtSign,
+  Code2,
+} from "lucide-react-native";
+import { Page, Card, T, Btn, useTheme } from "../ui";
+import { notice } from "../state";
+const links = [
+  ["WhatsApp", "+233500043149", "https://wa.me/233500043149", MessageCircle],
+  ["X", "@enochmk", "https://x.com/enochmk", AtSign],
+  ["Snapchat", "enochmk", "https://www.snapchat.com/add/enochmk", Ghost],
+  ["GitHub", "enochmk", "https://github.com/enochmk", Code2],
+] as const;
+export default function About() {
+  const c = useTheme(),
+    router = useRouter();
+  return (
+    <Page
+      title="About the creator"
+      right={
+        <Btn
+          label="Settings"
+          only
+          icon={ArrowLeft}
+          onPress={() => router.navigate("/settings")}
+        />
+      }
+    >
+      <Card
+        style={{
+          backgroundColor: "#073c31",
+          alignItems: "center",
+          padding: 24,
+        }}
+      >
+        <Image
+          source={require("../../assets/enoch.jpg")}
+          accessibilityLabel="Enoch Klufio"
+          style={{
+            width: 124,
+            height: 124,
+            borderRadius: 62,
+            borderWidth: 3,
+            borderColor: "#bdfa68",
+          }}
+        />
+        <T bold size={26} color="white">
+          Enoch Klufio
+        </T>
+        <T color="#bdfa68" bold>
+          Creator of ShufflePlay · Accra, Ghana
+        </T>
+        <T color="white">
+          I build backend systems that can grow with the people using them. I
+          built ShufflePlay to make picking teams and keeping score easier on
+          matchday.
+        </T>
+      </Card>
+      <T bold size={20}>
+        Get in touch
+      </T>
+      <Card style={{ gap: 0 }}>
+        {links.map(([name, value, url, Icon], i) => (
+          <Pressable
+            key={name}
+            accessibilityRole="link"
+            accessibilityLabel={name + " " + value}
+            onPress={() =>
+              Linking.openURL(url).catch(() => notice("Could not open " + url))
+            }
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 14,
+              borderTopWidth: i ? 1 : 0,
+              borderColor: c.line,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon color={c.brand} />
+            <View style={{ flex: 1 }}>
+              <T bold>{name}</T>
+              <T color={c.muted}>{value}</T>
+            </View>
+            <ArrowUpRight size={18} color={c.brand} />
+          </Pressable>
+        ))}
+      </Card>
+    </Page>
+  );
+}

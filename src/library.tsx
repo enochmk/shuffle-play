@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import { Star, Trash2, Copy, Pencil } from "lucide-react-native";
 import { Page, Card, T, Btn, Sheet, Field, Row, useTheme } from "./ui";
 import { useApp, uid, confirmAction } from "./state";
-import { parse } from "./draw";
+import { parse, type Session } from "./draw";
 export function Groups() {
   const { data, patch } = useApp(),
     { groups, players } = data,
@@ -97,6 +97,7 @@ export function Groups() {
               const load = () => {
                 patch({
                   title: g.name,
+                  matchDate: "",
                   players: g.players,
                   config: data.prefs.defaults,
                   current: null,
@@ -136,6 +137,63 @@ export function Groups() {
     </Page>
   );
 }
+const HistoryCard = memo(function HistoryCard({
+  h,
+  muted,
+  onStar,
+  onDelete,
+  onReuse,
+  onOpen,
+}: {
+  h: Session;
+  muted: string;
+  onStar: (h: Session) => void;
+  onDelete: (h: Session) => void;
+  onReuse: (h: Session) => void;
+  onOpen: (h: Session) => void;
+}) {
+  return (
+    <Card>
+      <Row>
+        <T size={20} flex bold>
+          {h.title}
+        </T>
+        <Btn
+          label="Favourite"
+          only
+          primary={h.star}
+          icon={Star}
+          onPress={() => onStar(h)}
+        />
+        <Btn
+          danger
+          quiet
+          only
+          icon={Trash2}
+          label="Delete"
+          onPress={() => onDelete(h)}
+        />
+      </Row>
+      <T color={muted}>
+        {h.matchDate
+          ? "Match · " + new Date(h.matchDate + "T12:00").toLocaleDateString()
+          : new Date(h.date).toLocaleString()}
+      </T>
+      <T>
+        {h.teams.length} teams · {h.teams.flatMap((t) => t.players).length}{" "}
+        playing · {h.bench.length} subs
+      </T>
+      <Row>
+        <Btn
+          flex
+          label="Reuse roster"
+          onPress={() => onReuse(h)}
+        />
+        <Btn flex primary label="Open draw" onPress={() => onOpen(h)} />
+      </Row>
+    </Card>
+  );
+});
 export function History() {
   const { data, patch, show } = useApp(),
     { history } = data,
@@ -154,6 +212,49 @@ export function History() {
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
+  );
+  const current = data.current;
+  const onStar = useCallback(
+    (h: Session) => {
+      let next = { ...h, star: !h.star };
+      patch({
+        history: history.map((v) => (v === h ? next : v)),
+        ...(current?.id === h.id ? { current: next } : {}),
+      });
+    },
+    [history, current, patch],
+  );
+  const onDelete = useCallback(
+    (h: Session) =>
+      confirmAction("Delete this draw?", () =>
+        patch({
+          history: history.filter((v) => v !== h),
+          current: current?.id === h.id ? null : current,
+        }),
+      ),
+    [history, current, patch],
+  );
+  const onReuse = useCallback(
+    (h: Session) =>
+      confirmAction("Load these players into Shuffle?", () => {
+        patch({
+          players: [...h.teams.flatMap((t) => t.players), ...h.bench],
+          title: h.title,
+          matchDate: "",
+          config: h.config,
+          current: null,
+        });
+        router.navigate("/");
+      }),
+    [patch, router],
+  );
+  const onOpen = useCallback(
+    (h: Session) => {
+      show(false);
+      patch({ current: h });
+      router.navigate("/");
+    },
+    [patch, show, router],
   );
   return (
     <Page title="History">
@@ -181,73 +282,15 @@ export function History() {
         </Card>
       )}
       {results.map((h) => (
-        <Card key={h.id}>
-          <Row>
-            <T size={20} flex bold>
-              {h.title}
-            </T>
-            <Btn
-              label="Favourite"
-              only
-              primary={h.star}
-              icon={Star}
-              onPress={() => {
-                let next = { ...h, star: !h.star };
-                patch({
-                  history: history.map((v) => (v === h ? next : v)),
-                  ...(data.current?.id === h.id ? { current: next } : {}),
-                });
-              }}
-            />
-            <Btn
-              danger
-              quiet
-              only
-              icon={Trash2}
-              label="Delete"
-              onPress={() =>
-                confirmAction("Delete this draw?", () =>
-                  patch({
-                    history: history.filter((v) => v !== h),
-                    current: data.current?.id === h.id ? null : data.current,
-                  }),
-                )
-              }
-            />
-          </Row>
-          <T color={c.muted}>{new Date(h.date).toLocaleString()}</T>
-          <T>
-            {h.teams.length} teams · {h.teams.flatMap((t) => t.players).length}{" "}
-            playing · {h.bench.length} subs
-          </T>
-          <Row>
-            <Btn
-              flex
-              label="Reuse roster"
-              onPress={() =>
-                confirmAction("Load these players into Shuffle?", () => {
-                  patch({
-                    players: [...h.teams.flatMap((t) => t.players), ...h.bench],
-                    title: h.title,
-                    config: h.config,
-                    current: null,
-                  });
-                  router.navigate("/");
-                })
-              }
-            />
-            <Btn
-              flex
-              primary
-              label="Open draw"
-              onPress={() => {
-                show(false);
-                patch({ current: h });
-                router.navigate("/");
-              }}
-            />
-          </Row>
-        </Card>
+        <HistoryCard
+          key={h.id}
+          h={h}
+          muted={c.muted}
+          onStar={onStar}
+          onDelete={onDelete}
+          onReuse={onReuse}
+          onOpen={onOpen}
+        />
       ))}
     </Page>
   );

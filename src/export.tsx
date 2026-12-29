@@ -14,6 +14,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
     [style, set] = useState(prefs.template),
     [i, select] = useState(-1),
     [title, rename] = useState(s.title),
+    [busy, setBusy] = useState(false),
     ref = useRef<React.ComponentRef<typeof View>>(null);
   const all = [
     ...s.teams,
@@ -34,7 +35,11 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
       (p, j) => j + 1 + ". " + p.name + (p.id === t.captain ? " (C)" : ""),
     ),
   }));
-  const date = prefs.date ? new Date(s.date).toLocaleDateString() : "",
+  const date = prefs.date
+      ? new Date(
+          s.matchDate ? s.matchDate + "T12:00" : s.date,
+        ).toLocaleDateString()
+      : "",
     brand = prefs.branding ? `Made with ${appName}` : "";
   const message = [
     title,
@@ -48,12 +53,16 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
     dark = style === "Dark" || pitch,
     ink = dark ? "white" : "#092d24";
   async function image(save: boolean) {
+    if (busy) return;
+    setBusy(true);
     try {
       await output(ref.current!, save);
       if (save)
         notice(Platform.OS === "web" ? "Downloaded" : "Saved to photos");
     } catch (e) {
       notice(String(e));
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -71,8 +80,19 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
         ))}
       </Row>
       <Row>
-        <Btn flex primary label="Share PNG" onPress={() => image(false)} />
-        <Btn flex label="Save PNG" onPress={() => image(true)} />
+        <Btn
+          flex
+          primary
+          disabled={busy}
+          label="Share PNG"
+          onPress={() => image(false)}
+        />
+        <Btn
+          flex
+          disabled={busy}
+          label="Save PNG"
+          onPress={() => image(true)}
+        />
       </Row>
       <Row>
         <Btn

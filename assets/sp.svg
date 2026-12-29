@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+<rect width="512" height="512" fill="#073c31"/>
+<g transform="translate(256 256) skewX(-12) translate(-256 -256)">
+<path fill="#bdfa68" d="M243 159H141a58 58 0 0 0 0 116h43a14 14 0 0 1 0 28H83v50h103a63 63 0 0 0 0-126h-43a10 10 0 0 1 0-20h100Z"/>
+<path fill="#fff" fill-rule="evenodd" d="M265 159h97a70 70 0 0 1 0 140h-43v54h-54ZM319 198v62l56-31Z"/>
+</g></svg>

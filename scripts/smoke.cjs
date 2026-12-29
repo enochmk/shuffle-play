@@ -41,7 +41,13 @@ async function smoke() {
     await wait("Load 32 players");
     console.log("Roster and group saved");
     await tap("Load 32 players");
+    await tap("Setup");
+    await page.getByText(/Match date/).click();
+    await page.getByLabel("Next month").click();
+    await page.getByLabel(/^\d{4}-\d\d-15$/).click();
+    await tap("Done");
     await tap("Shuffle teams");
+    await page.getByText(/Match ·/).first().waitFor();
     await wait("32 players · 4 teams · 0 subs");
     await snap("results");
     await tap("Enoch");
@@ -72,6 +78,10 @@ async function smoke() {
     await tap("Settings");
     await tap("Dark");
     await snap("dark");
+    await tap("About me");
+    await wait("Enoch Klufio");
+    await wait("+233500043149");
+    await snap("about");
     assert.deepEqual(errors, []);
     console.log("PNG, restart, history and theme passed");
   } finally {

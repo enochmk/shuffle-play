@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { appName, appVersion } from "./brand";
 import { Switch, Linking, Platform } from "react-native";
 import { Page, T, Row, Card, Choices, Btn, useTheme } from "./ui";
@@ -7,6 +8,7 @@ import { schema } from "./backup";
 import { Setup } from "./home";
 import { templates } from "./export";
 export function Preferences() {
+  const router = useRouter();
   const { data, patch } = useApp(),
     p = data.prefs,
     c = useTheme();
@@ -41,7 +43,10 @@ export function Preferences() {
     }
   }
   return (
-    <Page title="Settings">
+    <Page
+      title="Settings"
+      right={<Btn label="About me" onPress={() => router.push("/about")} />}
+    >
       <Card>
         <T bold size={19}>
           Appearance
@@ -75,10 +80,7 @@ export function Preferences() {
         <Setup config={p.defaults} set={(defaults) => update({ defaults })} />
         <Btn
           label="Apply to current roster"
-          onPress={() => {
-            patch({ config: p.defaults });
-            notice("Defaults applied");
-          }}
+          onPress={() => patch({ config: p.defaults })}
         />
       </Card>
       <Card>

@@ -1,8 +1,9 @@
+import { Deal } from "./kit";
 import { useShake } from "./use-shake";
 import { useFocusEffect } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
-import { useState, useEffect, useCallback } from "react";
+import { memo, useRef, useState, useEffect, useCallback } from "react";
 import { View, Pressable, BackHandler } from "react-native";
 import {
   Pencil,
@@ -12,41 +13,99 @@ import {
   ArrowLeft,
   Users,
 } from "lucide-react-native";
-import Animated, {
-  FadeInDown,
-  useReducedMotion,
-} from "react-native-reanimated";
+import { useReducedMotion } from "react-native-reanimated";
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { Page, Card, T, Btn, Row, Choices, Sheet, Field, useTheme } from "./ui";
 import { useApp, notice } from "./state";
-import { colors, type Session, type Team } from "./draw";
-function Reveal({ done }: { done: () => void }) {
+import { colors, type Player, type Session, type Team } from "./draw";
+function Reveal({ done, teams }: { teams: Team[]; done: () => void }) {
   useEffect(() => {
-    const timer = setTimeout(done, 1350);
+    // Last kit finishes at (shown-1)*100ms delay + 400ms spring.
+    const shown = Math.min(teams.length, 4);
+    const timer = setTimeout(done, (shown - 1) * 100 + 450);
     return () => clearTimeout(timer);
-  }, [done]);
+  }, [done, teams.length]);
   return (
     <Page title="Drawing teams" footer={<Btn label="Skip" onPress={done} />}>
-      {colors.slice(0, 4).map((color, i) => (
-        <Animated.View
-          key={color}
-          entering={FadeInDown.delay(i * 220).duration(370)}
+      <Card
+        style={{
+          backgroundColor: "#073c31",
+          alignItems: "center",
+          paddingVertical: 38,
+        }}
+      >
+        <T color="#bdfa68" bold>
+          {teams.length} TEAMS
+        </T>
+        <View
+          style={{
+            height: 230,
+            alignItems: "center",
+            justifyContent: "center",
+            width: "100%",
+          }}
         >
-          <Card
-            style={{
-              backgroundColor: color,
-              alignItems: "center",
-              padding: 25,
-            }}
-          >
-            <Shuffle color="white" size={34} />
-          </Card>
-        </Animated.View>
-      ))}
+          {teams.slice(0, 4).map((team, i) => (
+            <Deal
+              key={i}
+              color={team.color}
+              count={Math.min(teams.length, 4)}
+              index={i}
+            />
+          ))}
+        </View>
+        <T color="white" bold size={22}>
+          Dealing the kits…
+        </T>
+      </Card>
     </Page>
   );
 }
+const PlayerRow = memo(function PlayerRow({
+  p,
+  rank,
+  teamIndex,
+  selected,
+  captain,
+  soft,
+  muted,
+  onPress,
+}: {
+  p: Player;
+  rank: number;
+  teamIndex: number;
+  selected: boolean;
+  captain: boolean;
+  soft: string;
+  muted: string;
+  onPress: (i: number, p: Player) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: "center",
+        padding: 4,
+        borderRadius: 8,
+        backgroundColor: selected ? soft : "transparent",
+        opacity: pressed ? 0.6 : 1,
+      })}
+      onPress={() => onPress(teamIndex, p)}
+    >
+      <Row>
+        <T size={12} color={muted}>
+          {rank}
+        </T>
+        <T flex>
+          {p.name}
+          {captain ? " ©" : ""}
+        </T>
+      </Row>
+    </Pressable>
+  );
+});
 export function Results({ s }: { s: Session }) {
   const { generate, patch, save, data, reveal, show, back, previous } =
       useApp(),
@@ -74,18 +133,21 @@ export function Results({ s }: { s: Session }) {
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        back();
+        // Close the topmost sheet first; never navigate away under a modal.
+        if (share) exporting(false);
+        else if (fixtures) display(false);
+        else if (edit >= 0) open(-1);
+        else back();
         return true;
       });
       return () => sub.remove();
-    }, [back]),
+    }, [back, share, fixtures, edit]),
   );
   const reshuffle = useCallback(() => generate(s), [generate, s]);
   useShake(
     data.prefs.shake && !reveal && !fixtures && !share && edit < 0 && !chosen,
     reshuffle,
   );
-  if (reveal && !reduced) return <Reveal done={() => show(false)} />;
   const all: Team[] = [
     ...s.teams,
     { name: "Substitutes", color: c.muted, players: s.bench },
@@ -127,6 +189,18 @@ export function Results({ s }: { s: Session }) {
       bench: next[next.length - 1].players,
     });
   }
+  const movingRef = useRef(moving);
+  const moveRef = useRef<(i: number, other?: string) => void>(() => {});
+  useEffect(() => {
+    movingRef.current = moving;
+    moveRef.current = move;
+  });
+  const pressPlayer = useCallback((i: number, p: Player) => {
+    if (movingRef.current) moveRef.current(i, p.id);
+    else pick(p.id);
+  }, []);
+  if (reveal && !reduced)
+    return <Reveal teams={s.teams} done={() => show(false)} />;
   function start(i: number) {
     open(i);
     rename(all[i]?.name ?? s.title);
@@ -164,6 +238,11 @@ export function Results({ s }: { s: Session }) {
         </Row>
       }
     >
+      {s.matchDate && (
+        <T color={c.brand} bold>
+          Match · {new Date(s.matchDate + "T12:00").toLocaleDateString()}
+        </T>
+      )}
       {previous && (
         <Btn label="Previous shuffle" icon={ArrowLeft} onPress={back} />
       )}
@@ -236,28 +315,17 @@ export function Results({ s }: { s: Session }) {
                 )}
               </Row>
               {t.players.map((p, j) => (
-                <Pressable
+                <PlayerRow
                   key={p.id}
-                  accessibilityRole="button"
-                  style={{
-                    minHeight: 44,
-                    justifyContent: "center",
-                    padding: 4,
-                    borderRadius: 8,
-                    backgroundColor: chosen === p.id ? c.soft : "transparent",
-                  }}
-                  onPress={() => (moving ? move(i, p.id) : pick(p.id))}
-                >
-                  <Row>
-                    <T size={12} color={c.muted}>
-                      {j + 1}
-                    </T>
-                    <T flex>
-                      {p.name}
-                      {p.id === t.captain ? " ©" : ""}
-                    </T>
-                  </Row>
-                </Pressable>
+                  p={p}
+                  rank={j + 1}
+                  teamIndex={i}
+                  selected={chosen === p.id}
+                  captain={p.id === t.captain}
+                  soft={c.soft}
+                  muted={c.muted}
+                  onPress={pressPlayer}
+                />
               ))}
               {moving && from !== i && (
                 <Btn label="Move here" onPress={() => move(i)} />
@@ -271,7 +339,11 @@ export function Results({ s }: { s: Session }) {
       )}
       {edit >= 0 && (
         <Sheet title="Rename" close={() => open(-1)}>
-          <Field value={name} onChangeText={rename} />
+          <Field
+            placeholder={edit < s.teams.length ? "Team name" : "Draw name"}
+            value={name}
+            onChangeText={rename}
+          />
           {edit < s.teams.length && (
             <Row wrap>
               {colors.map((v) => (
@@ -279,14 +351,15 @@ export function Results({ s }: { s: Session }) {
                   key={v}
                   accessibilityLabel={v}
                   onPress={() => tint(v)}
-                  style={{
+                  style={({ pressed }) => ({
                     width: 44,
                     height: 44,
                     borderRadius: 22,
                     backgroundColor: v,
                     borderWidth: v === color ? 4 : 0,
                     borderColor: c.ink,
-                  }}
+                    opacity: pressed ? 0.6 : 1,
+                  })}
                 />
               ))}
             </Row>

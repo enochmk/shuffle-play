@@ -1,6 +1,8 @@
+import { Kit } from "./kit";
+import { Calendar } from "./calendar";
 import { appName } from "./brand";
 import { Rules } from "./rules";
-import { useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -28,7 +30,7 @@ import {
   Choices,
 } from "./ui";
 import { uid, useApp, confirmAction, notice } from "./state";
-import { parse, plan, type Config } from "./draw";
+import { parse, plan, type Config, type Player } from "./draw";
 const sample =
   "Enoch Michael Samuel David Joseph Daniel Richard Emmanuel Kwame Kofi Kojo Yaw James Isaac Paul Francis Collins George Peter Eric Charles Bernard Henry Robert Prince Kelvin Derrick Albert Gabriel Frank Andrew Stephen".split(
     " ",
@@ -77,6 +79,65 @@ export function Setup({
     </>
   );
 }
+const PlayerRow = memo(function PlayerRow({
+  a,
+  brand,
+  muted,
+  ink,
+  onToggle,
+  onEdit,
+  onRemove,
+}: {
+  a: Player;
+  brand: string;
+  muted: string;
+  ink: string;
+  onToggle: (a: Player) => void;
+  onEdit: (a: Player) => void;
+  onRemove: (a: Player) => void;
+}) {
+  return (
+    <Row>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: !a.out }}
+        style={({ pressed }) => ({
+          flex: 1,
+          minHeight: 44,
+          justifyContent: "center",
+          opacity: pressed ? 0.55 : 1,
+        })}
+        onPress={() => onToggle(a)}
+      >
+        <Row>
+          {a.out ? (
+            <Circle color={muted} />
+          ) : (
+            <CheckCircle2 color={brand} />
+          )}
+          <T flex bold color={a.out ? muted : ink}>
+            {a.name}
+          </T>
+        </Row>
+      </Pressable>
+      <Btn
+        quiet
+        only
+        label={"Edit " + a.name}
+        icon={Pencil}
+        onPress={() => onEdit(a)}
+      />
+      <Btn
+        quiet
+        danger
+        only
+        label={"Remove " + a.name}
+        icon={Trash2}
+        onPress={() => onRemove(a)}
+      />
+    </Row>
+  );
+});
 export function Home() {
   const { data, patch, generate } = useApp(),
     { players, config } = data,
@@ -96,6 +157,38 @@ export function Home() {
       " teams of " +
       Array.from(new Set(p.sizes)).reverse().join("–") +
       (p.bench ? " · " + p.bench + " subs" : "");
+  const playersRef = useRef(players);
+  const configRef = useRef(config);
+  useEffect(() => {
+    playersRef.current = players;
+    configRef.current = config;
+  });
+  const togglePlayer = useCallback(
+    (a: Player) =>
+      patch({
+        players: playersRef.current.map((v) =>
+          v === a ? { ...v, out: !v.out } : v,
+        ),
+      }),
+    [patch],
+  );
+  const editPlayer = useCallback((a: Player) => {
+    rename(a.name);
+    open(a.id);
+  }, []);
+  const removePlayer = useCallback(
+    (a: Player) =>
+      patch({
+        players: playersRef.current.filter((v) => v !== a),
+        config: {
+          ...configRef.current,
+          rules: configRef.current.rules.filter(
+            (r) => r.a !== a.id && r.b !== a.id,
+          ),
+        },
+      }),
+    [patch],
+  );
   function add(list: string[], replace = false, id = "") {
     const base = replace ? [] : players,
       seen = new Set(
@@ -168,30 +261,26 @@ export function Home() {
         }}
       >
         <View
-          style={{
-            position: "absolute",
-            right: -34,
-            top: -40,
-            width: 172,
-            height: 172,
-            borderWidth: 2,
-            borderRadius: 100,
-            borderColor: "#306353",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+          pointerEvents="none"
+          style={{ position: "absolute", right: 8, top: 1 }}
         >
-          <Shuffle color="#bdfa68" size={64} strokeWidth={2.6} />
+          <Kit size={79} color="#a2e841" />
         </View>
         <T size={12} bold color="#c1fa61">
           MATCHDAY / {String(n).padStart(2, "0")} IN
         </T>
-        <T size={26} color="white" bold>
-          {n ? "Squad roll call" : "Who’s playing?"}
-        </T>
+        <View style={{ marginRight: 60 }}>
+          <T size={26} color="white" bold>
+            {n ? "Squad roll call" : "Who’s playing?"}
+          </T>
+        </View>
         <Row>
           <Field
             placeholder="Player name"
+            placeholderTextColor="#586962"
+            autoCapitalize="words"
+            autoCorrect={false}
+            returnKeyType="next"
             style={{ flex: 1, color: "#112922", backgroundColor: "white" }}
             value={name}
             onChangeText={input}
@@ -236,6 +325,7 @@ export function Home() {
                   players: [],
                   config: data.prefs.defaults,
                   title: "Matchday",
+                  matchDate: "",
                 });
                 search("");
               })
@@ -264,86 +354,54 @@ export function Home() {
             {players
               .filter((a) => a.name.toLowerCase().includes(query.toLowerCase()))
               .map((a) => (
-                <Row key={a.id}>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: !a.out }}
-                    style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
-                    onPress={() =>
-                      patch({
-                        players: players.map((v) =>
-                          v === a ? { ...v, out: !v.out } : v,
-                        ),
-                      })
-                    }
-                  >
-                    <Row>
-                      {a.out ? (
-                        <Circle color={c.muted} />
-                      ) : (
-                        <CheckCircle2 color={c.brand} />
-                      )}
-                      <T flex bold color={a.out ? c.muted : c.ink}>
-                        {a.name}
-                      </T>
-                    </Row>
-                  </Pressable>
-                  <Btn
-                    quiet
-                    only
-                    label={"Edit " + a.name}
-                    icon={Pencil}
-                    onPress={() => {
-                      rename(a.name);
-                      open(a.id);
-                    }}
-                  />
-                  <Btn
-                    quiet
-                    danger
-                    only
-                    label={"Remove " + a.name}
-                    icon={Trash2}
-                    onPress={() =>
-                      patch({
-                        players: players.filter((v) => v !== a),
-                        config: {
-                          ...config,
-                          rules: config.rules.filter(
-                            (r) => r.a !== a.id && r.b !== a.id,
-                          ),
-                        },
-                      })
-                    }
-                  />
-                </Row>
+                <PlayerRow
+                  key={a.id}
+                  a={a}
+                  brand={c.brand}
+                  muted={c.muted}
+                  ink={c.ink}
+                  onToggle={togglePlayer}
+                  onEdit={editPlayer}
+                  onRemove={removePlayer}
+                />
               ))}
           </Card>
         </>
       )}
-      {sheet === "rules" ? (
-        <Sheet title="Player rules" close={close}>
-          <Rules />
-        </Sheet>
-      ) : sheet === "setup" ? (
-        <Sheet close={close} title="Team setup">
-          <Field
-            placeholder="Event name"
-            value={data.title}
-            onChangeText={(title) => patch({ title })}
-          />
-          <Setup config={config} set={(config) => patch({ config })} />
-          <Btn
-            label="Balancing, captains and rules"
-            onPress={() => open("rules")}
-          />
-          <T>
-            {n} available ·{" "}
-            {config.mode === "Both" ? p.count * p.size : n - p.bench} places ·{" "}
-            {config.mode === "Both" ? Math.max(0, p.extra) : p.bench} remaining
-          </T>
-          <T bold>{summary}</T>
-          <Btn primary label="Done" onPress={close} />
+      {sheet === "setup" || sheet === "rules" ? (
+        <Sheet
+          close={close}
+          title={sheet === "rules" ? "Player rules" : "Team setup"}
+        >
+          {sheet === "rules" ? (
+            <Rules />
+          ) : (
+            <>
+              <Field
+                placeholder="Event name"
+                value={data.title}
+                onChangeText={(title) => patch({ title })}
+              />
+              <Calendar
+                value={data.matchDate}
+                set={(matchDate) => patch({ matchDate })}
+              />
+              <Setup config={config} set={(config) => patch({ config })} />
+              <Btn
+                label="Balancing, captains and rules"
+                onPress={() => open("rules")}
+              />
+              <T>
+                {n} available ·{" "}
+                {config.mode === "Both" ? p.count * p.size : n - p.bench}{" "}
+                places ·{" "}
+                {config.mode === "Both" ? Math.max(0, p.extra) : p.bench}{" "}
+                remaining
+              </T>
+              <T bold>{summary}</T>
+              <Btn primary label="Done" onPress={close} />
+            </>
+          )}
         </Sheet>
       ) : sheet === "paste" ? (
         <Sheet title="Paste players" close={close}>
@@ -382,7 +440,7 @@ export function Home() {
         </Sheet>
       ) : sheet ? (
         <Sheet title="Edit player" close={close}>
-          <Field value={edit} onChangeText={rename} />
+          <Field placeholder="Player name" value={edit} onChangeText={rename} />
           <Btn
             primary
             label="Save"

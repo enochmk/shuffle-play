@@ -11,6 +11,7 @@
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
+      "adaptiveIcon":{"foregroundImage":"./assets/foreground.png","backgroundColor":"#073c31"},
       "package": "com.enochmk.shuffler",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -45,8 +46,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
-          "imageWidth": 140,
+          "image": "./assets/foreground.png",
+          "imageWidth": 200,
           "backgroundColor": "#073c31"
         }
       ]

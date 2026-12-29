@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from "react";
 import {
+  Image,
   View,
   Text,
   TextInput,
@@ -48,7 +49,7 @@ export function T({
   let c = useTheme();
   return (
     <Text
-      selectable
+      selectable={false}
       style={{
         color: color || c.ink,
         fontSize: size,
@@ -163,12 +164,22 @@ export function Btn({
   );
 }
 export function Field(p: TextInputProps) {
+  const [focused, focus] = useState(false);
   let c = useTheme();
   return (
     <TextInput
       placeholderTextColor={c.muted}
       accessibilityLabel={p.placeholder}
+      selectionColor={c.brand}
       {...p}
+      onFocus={(e) => {
+        focus(true);
+        p.onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        focus(false);
+        p.onBlur?.(e);
+      }}
       style={[
         {
           minHeight: 48,
@@ -181,6 +192,10 @@ export function Field(p: TextInputProps) {
           fontSize: 16,
         },
         p.style,
+        focused && {
+          borderColor: c.brand,
+          boxShadow: "0 0 0 2px " + c.brand + "33",
+        },
       ]}
     />
   );
@@ -207,6 +222,12 @@ export function Page({
       >
         <View style={{ paddingHorizontal: 18, paddingVertical: 12 }}>
           <Row>
+            {title === "ShufflePlay" && (
+              <Image
+                source={require("../assets/icon.png")}
+                style={{ width: 42, height: 42, borderRadius: 12 }}
+              />
+            )}
             <T size={30} bold flex>
               {title}
             </T>
@@ -256,7 +277,11 @@ export function Sheet({
           justifyContent: "flex-end",
         }}
       >
-        <Pressable style={{ flex: 1 }} onPress={close} />
+        <Pressable
+          accessibilityLabel="Close"
+          style={{ flex: 1 }}
+          onPress={close}
+        />
         <View
           style={{
             maxHeight: "90%",
@@ -332,9 +357,12 @@ export function Step({
         accessibilityLabel={title}
         style={{ width: 66, textAlign: "center" }}
         keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={String(max).length}
         selectTextOnFocus
         value={draft ?? String(n)}
         onChangeText={(v) => {
+          if (!/^\d*$/.test(v)) return;
           edit(v);
           if (Number.isInteger(+v) && +v >= min && +v <= max) set(+v);
         }}

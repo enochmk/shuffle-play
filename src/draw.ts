@@ -37,6 +37,7 @@ export type Session = {
   id: string;
   title: string;
   date: number;
+  matchDate?: string;
   config: Config;
   teams: Team[];
   bench: Player[];
