@@ -3,17 +3,9 @@ import { appName } from "./brand";
 import { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  Shuffle,
-  ClipboardList,
-  Users,
-  Plus,
-  SlidersHorizontal,
-  ArrowRight,
-} from "lucide-react-native";
-import * as Clipboard from "expo-clipboard";
-import { Page, T, Btn, Row, Field, Sheet, Card, useTheme, Toggle } from "./ui";
-import { uid, useApp, confirmAction, notice } from "./state";
+import { Users, SlidersHorizontal, ArrowRight } from "lucide-react-native";
+import { Page, T, Btn, Row, Field, Card, useTheme, Toggle } from "./ui";
+import { uid, useApp, confirmAction } from "./state";
 import { isFinalized, parse, plan } from "./draw";
 
 function EmptyRoster() {
@@ -69,21 +61,27 @@ export function Home() {
     c = useTheme(),
     router = useRouter();
   const [name, input] = useState(""),
-    [sheet, open] = useState(""),
-    [bulk, paste] = useState(""),
+    [textH, setTextH] = useState(0),
     [removeNumbering, setRemoveNumbering] = useState(false);
+  // Auto-grow to show every line (web needs an explicit height).
+  const lines = name ? name.split("\n").length : 1,
+    fieldH = Math.max(56, textH, lines * 24 + 28);
   const n = players.filter((player) => !player.out).length,
-    p = plan(n, config),
-    names = parse(bulk, removeNumbering),
-    entries = parse(name, false);
+    entries = parse(name, removeNumbering),
+    available = n + entries.length,
+    p = plan(available, config);
+  // Next is enabled once the typed names plus the roster satisfy the setup.
+  const canNext = !p.error && available > 0;
   const sizes = [...new Set(p.sizes)].reverse().join("–");
   const draft = data.current && !isFinalized(data.current) ? data.current : null;
 
-  function add(list: string[], replace = false) {
-    list = list.map((name) => name.replace(/\s+/g, " ").trim()).filter(Boolean);
-    if (!list.length) return;
-    const base = replace ? [] : players;
-    const seen = new Set(base.map((a) => a.name.toLowerCase()));
+  function next() {
+    const list = entries;
+    if (!list.length) {
+      router.push("/roster");
+      return;
+    }
+    const seen = new Set(players.map((a) => a.name.toLowerCase()));
     const duplicate = list.some((a) => {
       const key = a.toLowerCase();
       if (seen.has(key)) return true;
@@ -92,25 +90,15 @@ export function Home() {
     });
     const apply = () => {
       patch({
-        players: [...base, ...list.map((name) => ({ id: uid(), name }))],
-        ...(replace ? { config: { ...config, rules: [] } } : {}),
+        players: [...players, ...list.map((name) => ({ id: uid(), name }))],
       });
       input("");
-      paste("");
-      open("");
       router.push("/roster");
     };
-    if (duplicate || (replace && players.length))
-      confirmAction(
-        [
-          duplicate ? "Keep duplicate names as separate players?" : "",
-          replace && players.length ? "Replace this roster?" : "",
-        ].join(" "),
-        apply,
-      );
+    if (duplicate)
+      confirmAction("Keep duplicate names as separate players?", apply);
     else apply();
   }
-  const close = () => open("");
 
   return (
     <Page title={appName}>
@@ -137,52 +125,67 @@ export function Home() {
             </T>
           </Row>
         )}
+        <Field
+          placeholder="Enter player names"
+          accessibilityHint="Use one line per player. Names can be pasted directly."
+          autoCapitalize="words"
+          autoCorrect={false}
+          multiline
+          style={{
+            backgroundColor: c.card,
+            height: fieldH,
+            textAlignVertical: "top",
+          }}
+          value={name}
+          onChangeText={input}
+          onContentSizeChange={(e) =>
+            setTextH(e.nativeEvent.contentSize.height)
+          }
+        />
         <Row>
-          <Field
-            placeholder="Enter player names"
-            accessibilityHint="Use one line per player"
-            autoCapitalize="words"
-            autoCorrect={false}
-            multiline
-            style={{
-              flex: 1,
-              backgroundColor: c.card,
-              maxHeight: 120,
-              textAlignVertical: "center",
-            }}
-            value={name}
-            onChangeText={input}
-            submitBehavior="submit"
-            onSubmitEditing={() => entries.length && add(entries)}
-          />
-          <Btn
-            icon={Plus}
-            primary={!!players.length}
-            only
-            label="Add player"
-            disabled={!entries.length}
-            onPress={() => add(entries)}
+          <T flex bold color={players.length ? undefined : "white"}>
+            Remove numbering
+          </T>
+          <Toggle
+            accessibilityLabel="Remove numbering"
+            value={removeNumbering}
+            onValueChange={setRemoveNumbering}
           />
         </Row>
-        {entries.length > 1 && (
+        {!!entries.length && (
           <T size={13} bold color={players.length ? c.brand : "#bdfa68"}>
-            {entries.length} players — tap + to add them all
+            {entries.length} {entries.length === 1 ? "player" : "players"} detected
           </T>
         )}
         <Row>
           <Btn
             flex
-            icon={ClipboardList}
-            label="Paste list"
-            onPress={() => open("paste")}
+            primary
+            icon={ArrowRight}
+            label="Next"
+            disabled={!canNext}
+            onPress={next}
           />
           <Btn
-            flex
             icon={Users}
             label="Groups"
             onPress={() => router.navigate("/groups")}
           />
         </Row>
+        {!canNext && !!entries.length && (
+          <T size={13} color={players.length ? c.muted : "#bdfa68"}>
+            {p.minimum > available
+              ? "Add " +
+                (p.minimum - available) +
+                " more " +
+                (p.minimum - available === 1 ? "player" : "players") +
+                " for " +
+                config.count +
+                " teams of " +
+                config.size
+              : p.error}
+          </T>
+        )}
       </Card>
 
       {!!draft && (
@@ -211,7 +214,7 @@ export function Home() {
         </Card>
       )}
 
-      {!!players.length && (
+      {!!(players.length || entries.length) && (
         <>
           <Card style={{ gap: 10 }}>
             <Row>
@@ -227,10 +230,7 @@ export function Home() {
             <SetupRow
               label="Team generation"
               muted={c.muted}
-              value={
-                config.mode +
-                (data.prefs.quick ? " · Quick Mode" : " · Advanced")
-              }
+              value={data.prefs.quick ? "Quick Mode" : "Advanced"}
             />
             <SetupRow
               label="Teams"
@@ -256,92 +256,30 @@ export function Home() {
 
           <Card style={{ gap: 6 }}>
             <T bold size={17}>
-              {n} {n === 1 ? "player" : "players"} available
+              {available} {available === 1 ? "player" : "players"} available
             </T>
             {p.error ? (
               <>
                 <T bold color={c.benchFg}>
                   {p.error}
                 </T>
-                {p.minimum > n && (
+                {p.minimum > available && (
                   <T color={c.muted}>
-                    {p.minimum - n} more{" "}
-                    {p.minimum - n === 1 ? "player" : "players"} needed for{" "}
+                    {p.minimum - available} more{" "}
+                    {p.minimum - available === 1 ? "player" : "players"} needed for{" "}
                     {config.count} teams of {config.size}
                   </T>
                 )}
               </>
             ) : (
               <T color={c.muted}>
-                {p.count} teams × {sizes} · {n - p.bench} starters
+                {p.count} teams × {sizes} · {available - p.bench} starters
                 {p.bench ? " · " + p.bench + " substitutes" : ""}
               </T>
             )}
           </Card>
 
-          <Btn
-            primary
-            flex
-            icon={Shuffle}
-            label="Shuffle teams"
-            disabled={!!p.error}
-            onPress={() => router.push("/roster")}
-          />
-          {!!p.error && (
-            <T color={c.muted}>
-              Review the roster to see who is present before generating teams.
-            </T>
-          )}
         </>
-      )}
-
-      {sheet === "paste" && (
-        <Sheet title="Paste players" close={close}>
-          <Btn
-            icon={ClipboardList}
-            label="Read clipboard"
-            onPress={() =>
-              Clipboard.getStringAsync()
-                .then(paste)
-                .catch(() => notice("Paste directly into the field."))
-            }
-          />
-          <Field
-            placeholder="One name per line"
-            multiline
-            style={{ height: 140, textAlignVertical: "top" }}
-            value={bulk}
-            onChangeText={paste}
-          />
-          <Row>
-            <T flex bold>
-              Remove numbering
-            </T>
-            <Toggle
-              accessibilityLabel="Remove numbering"
-              value={removeNumbering}
-              onValueChange={(v) => {
-                setRemoveNumbering(v);
-                if (v) paste(parse(bulk, true).join("\n"));
-              }}
-            />
-          </Row>
-          <Row>
-            <Btn
-              flex
-              disabled={!names.length}
-              label="Replace"
-              onPress={() => add(names, true)}
-            />
-            <Btn
-              flex
-              primary
-              disabled={!names.length}
-              label="Append"
-              onPress={() => add(names)}
-            />
-          </Row>
-        </Sheet>
       )}
     </Page>
   );
