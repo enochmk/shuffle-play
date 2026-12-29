@@ -244,6 +244,9 @@ export function Results({ s }: { s: Session }) {
           Match · {formatMatchDateTime(s.matchDate, data.prefs.matchTime)}
         </T>
       )}
+      {s.quick && (
+        <T color={c.muted}>Quick Mode · standard random draw</T>
+      )}
       {previous && (
         <Btn label="Previous shuffle" icon={ArrowLeft} onPress={back} />
       )}

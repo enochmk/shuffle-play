@@ -42,6 +42,8 @@ export type Session = {
   teams: Team[];
   bench: Player[];
   previousId?: string;
+  // Generated in Quick Mode: standard random only, never Fair Play input.
+  quick?: boolean;
   star?: boolean;
   competition?: import("./games").Competition;
 };

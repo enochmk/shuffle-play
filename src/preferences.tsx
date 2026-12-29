@@ -17,7 +17,15 @@ export function Preferences() {
     patch({ prefs: { ...p, ...v } });
   }
   function toggle(
-    k: "shake" | "motion" | "sound" | "haptics" | "auto" | "branding" | "date",
+    k:
+      | "shake"
+      | "motion"
+      | "sound"
+      | "haptics"
+      | "auto"
+      | "branding"
+      | "date"
+      | "quick",
     label: string,
   ) {
     return (
@@ -72,6 +80,7 @@ export function Preferences() {
         {toggle("sound", "Sound effects")}
         {toggle("haptics", "Haptics")}
         {toggle("auto", "Save draws automatically")}
+        {toggle("quick", "Quick Mode")}
       </Card>
       <Card>
         <T bold size={19}>

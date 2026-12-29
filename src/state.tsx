@@ -19,6 +19,7 @@ import {
 import * as Crypto from "expo-crypto";
 import { read, write } from "./storage";
 import { type Player, type Session, defaults, draw, randomIndex } from "./draw";
+import { quickConfig, quickRoster } from "./quick";
 import { Theme, light, night } from "./ui";
 export const uid = () => Crypto.randomUUID();
 export function confirmAction(message: string, yes: () => void) {
@@ -66,6 +67,8 @@ export const initial = {
     footer: "",
     matchTime: "",
     defaults,
+    // New installs start in Quick Mode; existing stored data does not.
+    quick: true,
   },
 };
 export type Data = typeof initial;
@@ -73,7 +76,15 @@ function useModel() {
   const [data, set] = useState<Data>(() => {
     const stored = JSON.parse(read() || "null");
     return stored
-      ? { ...initial, ...stored, prefs: { ...initial.prefs, ...stored.prefs } }
+      ? {
+          ...initial,
+          ...stored,
+          prefs: {
+            ...initial.prefs,
+            ...stored.prefs,
+            quick: stored.prefs?.quick ?? false,
+          },
+        }
       : initial;
   });
   const [failure, fail] = useState(false);
@@ -147,10 +158,15 @@ function useModel() {
       const now = Date.now();
       if (now - lastGenerate.current < 600) return;
       const cur = latest.current,
-        config = prev?.config ?? cur.config,
-        roster = prev
+        quick = cur.prefs.quick,
+        base = prev?.config ?? cur.config,
+        // Quick Mode draws with advanced constraints off; cur.config and
+        // player locks are preserved untouched for when it is switched off.
+        config = quick ? quickConfig(base) : base,
+        rawRoster = prev
           ? [...prev.teams.flatMap((t) => t.players), ...prev.bench]
-          : cur.players;
+          : cur.players,
+        roster = quick ? quickRoster(rawRoster) : rawRoster;
       try {
         let buf = new Uint32Array(128),
           index = 128;
@@ -170,6 +186,7 @@ function useModel() {
         }
         save({
           previousId: prev?.id,
+          ...(quick ? { quick: true } : {}),
           ...result,
           title: prev?.title ?? cur.title,
           config,

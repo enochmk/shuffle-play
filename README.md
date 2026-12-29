@@ -23,6 +23,8 @@ Shake your phone on the results screen or tap **Shuffle again**. Tap **Previous 
 
 Shake detection starts enabled on Android and iOS. Turn it off under **Settings → Draw preferences**. It pauses when a player is selected, during the reveal, while a sheet is open or when results lose focus. Rebuild an existing custom native client to include expo-sensors.
 
+**Quick Mode** (on by default for new installs, toggle at the top of the Shuffle screen or under **Settings → Draw preferences**) keeps the path above deliberately simple: manual entry, bulk paste, saved groups, manual team count and size, substitutes, reshuffle with previous-shuffle restore, and sharing all work as before, but draws are standard random only — balancing, captains, locks, together/apart rules, profiles and matchday confirmation are not applied, and quick draws never contribute to Fair Play history. Switching it off reveals the advanced controls with previously saved settings intact. The choice is remembered across restarts; existing installs keep their current mode until changed.
+
 ## Draw rules
 
 The default uses Fisher–Yates with random 32-bit values and rejection sampling. Identical names have independent IDs. Under **Setup → Balancing, captains and rules**, set skill from 1 to 5, position, a one-based team lock, or a relationship between two players. Zero unlocks a player. Locked and paired players are protected from the bench. The optional balancing heuristic favours teams with lower combined skill per slot and fewer matching positions. It does not guarantee optimal skill parity. A bounded search reports conflicts or search exhaustion.

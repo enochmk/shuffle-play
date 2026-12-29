@@ -39,6 +39,7 @@ const session = z.object({
   teams: z.array(team).min(2),
   bench: players,
   previousId: str.optional(),
+  quick: flag.optional(),
   star: flag.optional(),
   competition: z
     .object({
@@ -78,5 +79,7 @@ export const schema = z.object({
     footer: str.default(""),
     matchTime: str.default(""),
     defaults: config,
+    // Backups predating Quick Mode restore with advanced mode on.
+    quick: flag.default(false),
   }),
 });

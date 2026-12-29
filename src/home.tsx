@@ -151,6 +151,7 @@ export function Home() {
     [edit, rename] = useState("");
   const n = players.filter((p) => !p.out).length,
     p = plan(n, config),
+    quick = data.prefs.quick,
     names = parse(bulk, removeNumbering);
   const summary =
     p.error ||
@@ -253,6 +254,25 @@ export function Home() {
         </>
       }
     >
+      <Card>
+        <Row>
+          <T bold size={18} flex>
+            Quick Mode
+          </T>
+          <Switch
+            accessibilityLabel="Quick Mode"
+            value={quick}
+            onValueChange={(v) =>
+              patch({ prefs: { ...data.prefs, quick: v } })
+            }
+          />
+        </Row>
+        <T color={c.muted}>
+          {quick
+            ? "Simple random teams. Add players, set teams and size, shuffle and share — no profiles or confirmation needed."
+            : "Advanced features are available in Team setup. Your settings are restored as they were."}
+        </T>
+      </Card>
       <Card
         style={{
           backgroundColor: "#073c31",
@@ -378,20 +398,26 @@ export function Home() {
             <Rules />
           ) : (
             <>
-              <Field
-                placeholder="Event name"
-                value={data.title}
-                onChangeText={(title) => patch({ title })}
-              />
-              <Calendar
-                value={data.matchDate}
-                set={(matchDate) => patch({ matchDate })}
-              />
+              {!quick && (
+                <>
+                  <Field
+                    placeholder="Event name"
+                    value={data.title}
+                    onChangeText={(title) => patch({ title })}
+                  />
+                  <Calendar
+                    value={data.matchDate}
+                    set={(matchDate) => patch({ matchDate })}
+                  />
+                </>
+              )}
               <Setup config={config} set={(config) => patch({ config })} />
-              <Btn
-                label="Balancing, captains and rules"
-                onPress={() => open("rules")}
-              />
+              {!quick && (
+                <Btn
+                  label="Balancing, captains and rules"
+                  onPress={() => open("rules")}
+                />
+              )}
               <T>
                 {n} available ·{" "}
                 {config.mode === "Both" ? p.count * p.size : n - p.bench}{" "}
