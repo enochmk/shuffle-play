@@ -2,11 +2,11 @@ import { appName } from "./brand";
 import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  useWindowDimensions,
   Linking,
   Platform,
   Pressable,
   ScrollView,
-  Switch,
   View,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -15,7 +15,7 @@ import { Share2, ImageDown, FileText, Copy, Check } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { T, Sheet, Btn, Row, Choices, Field, Card, useTheme } from "./ui";
+import { T, Sheet, Btn, Row, OptionField, Field, Card, useTheme, Toggle } from "./ui";
 import { useApp, notice } from "./state";
 import { Calendar } from "./calendar";
 import { colors, type Session } from "./draw";
@@ -307,7 +307,11 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
   }
 
   // ---------------------------------------------------------------- preview
-  const previewScale = Math.min(380 / page.width, 430 / page.height);
+  const { width, height } = useWindowDimensions();
+  const previewScale = Math.min(
+    Math.min(380, width - 32) / page.width,
+    Math.min(430, height * 0.42) / page.height,
+  );
   const previewW = Math.round(page.width * previewScale),
     previewH = Math.round(page.height * previewScale);
   const sheetProps = (p: (typeof pages)[number], i: number) => ({
@@ -327,7 +331,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
   const toggleRow = (label: string, value: boolean, set: (v: boolean) => void, persistKey?: string) => (
     <Row>
       <T flex>{label}</T>
-      <Switch
+      <Toggle
         accessibilityLabel={label}
         value={value}
         onValueChange={(v) => {
@@ -339,7 +343,24 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
   );
 
   return (
-    <Sheet title="Share teams" close={close}>
+    <Sheet
+      title="Share teams"
+      close={close}
+      footer={
+        <View style={{ gap: 8 }}>
+          {!!busy && (
+            <Row>
+              <ActivityIndicator color={c.brand} />
+              <T color={c.muted}>{busy}</T>
+            </Row>
+          )}
+          <Row>
+            <Btn flex primary icon={Share2} disabled={!!busy} label="Share PNG" onPress={sharePng} />
+            <Btn flex icon={ImageDown} disabled={!!busy} label="Save PNG" onPress={savePng} />
+          </Row>
+        </View>
+      }
+    >
       {/* Live preview */}
       <View style={{ alignItems: "center", gap: 6 }}>
         <Animated.View
@@ -420,8 +441,8 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
 
       {/* Content */}
       <View style={{ gap: 8 }}>
-        <T bold>Share</T>
-        <Choices
+        <OptionField
+          label="Share"
           items={["Teams", "Fixtures", "Results", "Standings", "Winners"]}
           value={mode}
           set={(m) => setMode(m as ContentMode)}
@@ -493,6 +514,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
         <T bold size={18}>
           Match details
         </T>
+        <T bold>Event title</T>
         <Field placeholder="Event title" value={title} onChangeText={setTitle} />
         <Calendar value={matchDate} set={setMatchDate} />
         {Platform.OS === "web" ? (
@@ -534,6 +556,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             )}
           </>
         )}
+        <T bold>Venue</T>
         <Field
           placeholder="Venue"
           value={venue}
@@ -542,6 +565,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             persist({ venue: v });
           }}
         />
+        <T bold>Footer</T>
         <Field
           placeholder="Custom footer message (optional)"
           value={footer}
@@ -550,12 +574,15 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             persist({ footer: v });
           }}
         />
+      </Card>
+      <Card style={{ gap: 16 }}>
+        <T bold size={18}>Sheet appearance</T>
         {toggleRow("Show date", showDate, setShowDate, "date")}
         {toggleRow("Player numbering", numbering, setNumbering, "numbering")}
         {toggleRow("Captain indicators", captains, setCaptains, "captains")}
         {toggleRow(`ShufflePlay branding ("Made with ${appName}")`, branding, setBranding, "branding")}
-        <T bold>Text size</T>
-        <Choices
+        <OptionField
+          label="Text size"
           items={[...fontScales.map(fontLabel)]}
           value={fontLabel(fontScale)}
           set={(label) => {
@@ -564,8 +591,8 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             persist({ fontScale: v });
           }}
         />
-        <T bold>Team arrangement</T>
-        <Choices
+        <OptionField
+          label="Team arrangement"
           items={["Grid", "List"]}
           value={arrangement}
           set={(v) => {
@@ -657,18 +684,8 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
       </Card>
 
       {/* Actions */}
-      {!!busy && (
-        <Row>
-          <ActivityIndicator color={c.brand} />
-          <T color={c.muted}>{busy}</T>
-        </Row>
-      )}
+      <Btn icon={FileText} disabled={!!busy} label="Export PDF" onPress={exportPdf} />
       <Row>
-        <Btn flex primary icon={Share2} disabled={!!busy} label="Share PNG" onPress={sharePng} />
-        <Btn flex icon={ImageDown} disabled={!!busy} label="Save PNG" onPress={savePng} />
-      </Row>
-      <Row>
-        <Btn flex icon={FileText} disabled={!!busy} label="Export PDF" onPress={exportPdf} />
         <Btn flex icon={Copy} disabled={!!busy} label="Copy text" onPress={copyText} />
         <Btn flex disabled={!!busy} label="Share text" onPress={shareText} />
       </Row>

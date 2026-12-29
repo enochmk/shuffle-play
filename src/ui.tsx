@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState } from "react";
 import {
+  Platform,
+  Switch,
   Image,
   useWindowDimensions,
   View,
@@ -10,6 +12,7 @@ import {
   Modal,
   Keyboard,
   KeyboardAvoidingView,
+  type SwitchProps,
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
@@ -46,11 +49,19 @@ export function T({
   bold = false,
   color,
   flex = false,
-}: Child & { size?: number; bold?: boolean; color?: string; flex?: boolean }) {
+  lines,
+}: Child & {
+  lines?: number;
+  size?: number;
+  bold?: boolean;
+  color?: string;
+  flex?: boolean;
+}) {
   let c = useTheme();
   return (
     <Text
       selectable={false}
+      numberOfLines={lines}
       style={{
         color: color || c.ink,
         fontSize: size,
@@ -98,6 +109,7 @@ export function Card({ children, style }: Child & { style?: ViewStyle }) {
 }
 export function Btn({
   label,
+  accessibilityLabel,
   onPress,
   icon: Icon,
   primary,
@@ -108,6 +120,7 @@ export function Btn({
   flex,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   icon?: LucideIcon;
   primary?: boolean;
@@ -130,12 +143,14 @@ export function Btn({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: flex ? 1 : undefined,
-        minHeight: primary ? 52 : 44,
+        alignSelf: flex ? "stretch" : undefined,
+        minHeight: primary && !only ? 52 : 44,
+        maxWidth: "100%",
         minWidth: 44,
         paddingHorizontal: only ? 4 : quiet ? 6 : 12,
         borderRadius: 14,
@@ -164,6 +179,17 @@ export function Btn({
     </Pressable>
   );
 }
+export function Toggle(props: SwitchProps) {
+  const c = useTheme();
+  return (
+    <Switch
+      trackColor={{ true: c.brand, false: c.line }}
+      thumbColor={props.value && c.dark ? c.bg : c.card}
+      {...(Platform.OS === "web" && { activeThumbColor: c.card })}
+      {...props}
+    />
+  );
+}
 export function Field(p: TextInputProps) {
   const [focused, focus] = useState(false);
   let c = useTheme();
@@ -183,6 +209,7 @@ export function Field(p: TextInputProps) {
       }}
       style={[
         {
+          minWidth: 0,
           minHeight: 48,
           padding: 12,
           borderWidth: 1,
@@ -232,7 +259,7 @@ export function Page({
                 style={{ width: 42, height: 42, borderRadius: 12 }}
               />
             )}
-            <T size={30} bold flex>
+            <T size={30} bold flex lines={2}>
               {title}
             </T>
             {right}
@@ -269,7 +296,8 @@ export function Sheet({
   title,
   close,
   children,
-}: Child & { title: string; close: () => void }) {
+  footer,
+}: Child & { title: string; close: () => void; footer?: React.ReactNode }) {
   let c = useTheme();
   const dismiss = () => {
     Keyboard.dismiss();
@@ -294,8 +322,9 @@ export function Sheet({
           style={{
             maxHeight: "90%",
             backgroundColor: c.bg,
-            padding: 18,
-            paddingBottom: 36,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: 28,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
             width: "100%",
@@ -307,38 +336,28 @@ export function Sheet({
             <T size={23} bold flex>
               {title}
             </T>
-            <Btn label="Close" only icon={X} quiet onPress={dismiss} />
+            <Btn label="Close" only icon={X} onPress={dismiss} />
           </Row>
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
-              gap: 12,
+              gap: 16,
               paddingTop: 12,
               paddingBottom: 20,
             }}
           >
             {children}
           </ScrollView>
+          {footer && (
+            <View
+              style={{ paddingTop: 12, borderTopWidth: 1, borderColor: c.line }}
+            >
+              {footer}
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
-  );
-}
-export function Choices({
-  items,
-  value,
-  set,
-}: {
-  items: string[];
-  value: string;
-  set: (s: string) => void;
-}) {
-  return (
-    <Row wrap>
-      {items.map((s) => (
-        <Btn key={s} label={s} primary={s === value} onPress={() => set(s)} />
-      ))}
-    </Row>
   );
 }
 export function OptionField({
@@ -357,13 +376,19 @@ export function OptionField({
   const c = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const available = (Math.min(width, 720) - 66) / fontScale;
-  const columns = items.length === 3 && available >= 240 ? 3
-    : available < (items.some((s) => s.length > 12) ? 280 : 210) ? 1 : 2;
+  const columns =
+    items.length === 3 && available >= 240
+      ? 3
+      : available < (items.some((s) => s.length > 12) ? 280 : 210)
+        ? 1
+        : 2;
   return (
     <View style={{ gap: 8 }}>
       <Row>
         {Icon && <Icon size={18} color={c.brand} />}
-        <T bold flex>{label}</T>
+        <T bold flex>
+          {label}
+        </T>
       </Row>
       {Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => (
         <View key={row} style={{ flexDirection: "row", gap: 8 }}>
@@ -387,12 +412,14 @@ export function OptionField({
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <Text style={{
-                  textAlign: "center",
-                  color: selected ? c.brand : c.muted,
-                  fontWeight: selected ? "700" : "500",
-                  fontSize: 14,
-                }}>
+                <Text
+                  style={{
+                    textAlign: "center",
+                    color: selected ? c.brand : c.muted,
+                    fontWeight: selected ? "700" : "500",
+                    fontSize: 14,
+                  }}
+                >
                   {item}
                 </Text>
               </Pressable>
@@ -410,22 +437,25 @@ export function Step({
   set,
   min = 1,
   max = 999,
-  stacked = false,
 }: {
   title: string;
   n: number;
   set: (v: number) => void;
   min?: number;
   max?: number;
-  stacked?: boolean;
 }) {
   let [draft, edit] = useState<string>();
   const controls = (
     <Row>
-      <Btn label="−" disabled={n <= min} onPress={() => set(n - 1)} />
+      <Btn
+        label="−"
+        accessibilityLabel={"Decrease " + title}
+        disabled={n <= min}
+        onPress={() => set(n - 1)}
+      />
       <Field
         accessibilityLabel={title}
-        style={[stacked ? { flex: 1, width: 0, minWidth: 0 } : { width: 66 }, { textAlign: "center" }]}
+        style={{ flex: 1, width: 0, textAlign: "center" }}
         keyboardType="number-pad"
         inputMode="numeric"
         maxLength={String(max).length}
@@ -438,18 +468,18 @@ export function Step({
         }}
         onBlur={() => edit(undefined)}
       />
-      <Btn label="+" disabled={n >= max} onPress={() => set(n + 1)} />
+      <Btn
+        label="+"
+        accessibilityLabel={"Increase " + title}
+        disabled={n >= max}
+        onPress={() => set(n + 1)}
+      />
     </Row>
   );
-  return stacked ? (
+  return (
     <View style={{ gap: 8 }}>
       <T bold>{title}</T>
       {controls}
     </View>
-  ) : (
-    <Row>
-      <T flex bold>{title}</T>
-      {controls}
-    </Row>
   );
 }

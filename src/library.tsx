@@ -1,14 +1,24 @@
 import { memo, useCallback, useState } from "react";
 import { useRouter } from "expo-router";
-import { Star, Trash2, Copy, Pencil } from "lucide-react-native";
+import {
+  Star,
+  Trash2,
+  Copy,
+  Pencil,
+  Users,
+  History as HistoryIcon,
+  Plus,
+} from "lucide-react-native";
 import { Page, Card, T, Btn, Sheet, Field, Row, useTheme } from "./ui";
 import { useApp, uid, confirmAction } from "./state";
 import { parse, type Session } from "./draw";
 import { formatMatchDate } from "./shareCore";
 export function Groups() {
+  const c = useTheme();
   const { data, patch } = useApp(),
     { groups, players } = data,
     router = useRouter();
+  const [expanded, expand] = useState("");
   const [id, edit] = useState(""),
     [name, rename] = useState(""),
     [text, set] = useState("");
@@ -39,7 +49,13 @@ export function Groups() {
   return (
     <Page
       title="Groups"
-      right={<Btn label="New group" onPress={() => start("new", "", [])} />}
+      right={
+        <Btn
+          icon={Plus}
+          label="New group"
+          onPress={() => start("new", "", [])}
+        />
+      }
     >
       {!!players.length && (
         <Btn
@@ -50,10 +66,11 @@ export function Groups() {
       )}
       {!groups.length && (
         <Card>
+          <Users size={28} color={c.brand} />
           <T bold size={19}>
             Your regulars
           </T>
-          <T>
+          <T color={c.muted}>
             Save a squad once. On matchday, load it and tap anyone sitting out.
           </T>
         </Card>
@@ -91,7 +108,22 @@ export function Groups() {
               }
             />
           </Row>
-          <T>{g.players.map((p) => p.name).join(" · ")}</T>
+          <T color={c.muted}>
+            {(expanded === g.id ? g.players : g.players.slice(0, 6))
+              .map((p) => p.name)
+              .join(" · ")}
+          </T>
+          {g.players.length > 6 && (
+            <Btn
+              quiet
+              label={
+                expanded === g.id
+                  ? "Show fewer"
+                  : "Show " + (g.players.length - 6) + " more"
+              }
+              onPress={() => expand(expanded === g.id ? "" : g.id)}
+            />
+          )}
           <Btn
             label={"Load " + g.players.length + " players"}
             onPress={() => {
@@ -114,8 +146,9 @@ export function Groups() {
       ))}
       {!!id && (
         <Sheet title="Group details" close={() => edit("")}>
+          <T bold>Group name</T>
           <Field placeholder="Group name" value={name} onChangeText={rename} />
-          <T>{names.length} members · one per line</T>
+          <T bold>{names.length} members · one per line</T>
           <Field
             multiline
             placeholder="Player names"
@@ -175,7 +208,7 @@ const HistoryCard = memo(function HistoryCard({
           onPress={() => onDelete(h)}
         />
       </Row>
-      <T color={muted}>
+      <T color={muted} size={13}>
         {h.matchDate
           ? "Match · " + formatMatchDate(h.matchDate)
           : new Date(h.date).toLocaleString()}
@@ -185,11 +218,7 @@ const HistoryCard = memo(function HistoryCard({
         playing · {h.bench.length} subs
       </T>
       <Row>
-        <Btn
-          flex
-          label="Reuse roster"
-          onPress={() => onReuse(h)}
-        />
+        <Btn flex label="Reuse roster" onPress={() => onReuse(h)} />
         <Btn flex primary label="Open draw" onPress={() => onOpen(h)} />
       </Row>
     </Card>
@@ -268,6 +297,7 @@ export function History() {
         />
         <Btn
           icon={Star}
+          only
           primary={stars}
           label="Favourites"
           onPress={() => filter(!stars)}
@@ -275,7 +305,8 @@ export function History() {
       </Row>
       {!results.length && (
         <Card>
-          <T bold>
+          <HistoryIcon size={28} color={c.brand} />
+          <T bold size={18}>
             {history.length
               ? "No matching draws"
               : "Your saved draws will appear here"}

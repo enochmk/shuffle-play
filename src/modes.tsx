@@ -9,7 +9,7 @@ import { useApp } from "./state";
 import { Calendar } from "./calendar";
 import { Rules } from "./rules";
 import { useState } from "react";
-import { Switch, View } from "react-native";
+import { View } from "react-native";
 import {
   Page,
   T,
@@ -21,6 +21,7 @@ import {
   Step,
   OptionField,
   useTheme,
+  Toggle,
 } from "./ui";
 import { plan, type Config } from "./draw";
 
@@ -42,7 +43,6 @@ export function Setup({
       />
       {config.mode !== "Size" && (
         <Step
-          stacked
           title="Number of teams"
           min={2}
           n={config.count}
@@ -51,7 +51,6 @@ export function Setup({
       )}
       {config.mode !== "Teams" && (
         <Step
-          stacked
           title="Players per team"
           n={config.size}
           set={(size) => set({ ...config, size })}
@@ -125,10 +124,9 @@ export function ModesScreen() {
                 : "Player rules and event details enabled."}
             </T>
           </View>
-          <Switch
+          <Toggle
             accessibilityLabel="Quick Mode"
             value={prefs.quick}
-            trackColor={{ true: c.brand, false: c.line }}
             onValueChange={(quick) => patch({ prefs: { ...prefs, quick } })}
           />
         </Row>

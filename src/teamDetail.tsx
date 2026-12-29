@@ -1,6 +1,6 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ArrowLeft, Lock, Unlock } from "lucide-react-native";
+import { ArrowLeft, Lock, Unlock, Pencil } from "lucide-react-native";
 import { Page, Card, T, Btn, Row, Field, useTheme } from "./ui";
 import { colors, type Player } from "./draw";
 
@@ -58,6 +58,7 @@ export function TeamDetailScreen({
   locked,
   nameDraft,
   colorDraft,
+  teamColor,
   onName,
   onColor,
   onSaveEdit,
@@ -78,6 +79,7 @@ export function TeamDetailScreen({
   locked?: boolean;
   nameDraft?: string;
   colorDraft?: string;
+  teamColor: string;
   onName?: (v: string) => void;
   onColor?: (v: string) => void;
   onSaveEdit?: () => void;
@@ -92,29 +94,51 @@ export function TeamDetailScreen({
   onCancelMove: () => void;
 }) {
   const c = useTheme();
+  const [editing, setEditing] = useState(false);
   return (
     <Page
       title={name}
       left={<Btn label="Back" only quiet icon={ArrowLeft} onPress={onBack} />}
       right={
         onToggleLock ? (
-          <Btn
-            label={(locked ? "Unlock team " : "Lock team ") + name}
-            icon={locked ? Lock : Unlock}
-            only
-            quiet
-            onPress={onToggleLock}
-          />
+          <Row>
+            <Btn
+              label="Edit team"
+              icon={Pencil}
+              quiet
+              only
+              onPress={() => {
+                onName?.(name);
+                onColor?.(teamColor);
+                setEditing(!editing);
+              }}
+            />
+            <Btn
+              label={(locked ? "Unlock team " : "Lock team ") + name}
+              icon={locked ? Lock : Unlock}
+              only
+              quiet
+              onPress={onToggleLock}
+            />
+          </Row>
         ) : undefined
       }
     >
-      {!isSubs && onSaveEdit && (
+      {editing && !isSubs && onSaveEdit && (
         <Card>
-          <Field placeholder="Team name" value={nameDraft} onChangeText={onName} />
+          <T bold>Team name</T>
+          <Field
+            placeholder="Team name"
+            value={nameDraft}
+            onChangeText={onName}
+          />
+          <T bold>Team colour</T>
           <Row wrap>
             {colors.map((v) => (
               <Pressable
                 key={v}
+                accessibilityRole="button"
+                accessibilityState={{ selected: v === colorDraft }}
                 accessibilityLabel={v}
                 onPress={() => onColor?.(v)}
                 style={({ pressed }) => ({
@@ -133,7 +157,10 @@ export function TeamDetailScreen({
             primary
             label="Save team name and colour"
             disabled={!nameDraft?.trim()}
-            onPress={onSaveEdit}
+            onPress={() => {
+              onSaveEdit();
+              setEditing(false);
+            }}
           />
         </Card>
       )}
@@ -147,9 +174,9 @@ export function TeamDetailScreen({
       </Row>
       <Card
         style={{
-          padding: 10,
+          padding: 16,
           borderTopWidth: 5,
-          borderTopColor: isSubs ? c.muted : colorDraft,
+          borderTopColor: isSubs ? c.muted : editing ? colorDraft : teamColor,
           gap: 2,
         }}
       >

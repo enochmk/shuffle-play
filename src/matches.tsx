@@ -1,11 +1,12 @@
 import { appName } from "./brand";
 import { useEffect, useState, useRef } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { key, schedule, type Game, type Score } from "./games";
-import { T, Row, Card, Choices, Step, Btn, Sheet } from "./ui";
+import { T, Row, Card, OptionField, Step, Btn, Sheet, useTheme } from "./ui";
 import { useApp, notice, confirmAction } from "./state";
 import type { Session } from "./draw";
 function Clock() {
+  const c = useTheme();
   const [minutes, set] = useState(10),
     [left, tick] = useState(600),
     [end, run] = useState(0);
@@ -62,9 +63,14 @@ function Clock() {
   }
   return (
     <Card>
-      <T bold size={32}>
-        {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-      </T>
+      <Row>
+        <T flex bold>
+          Match timer
+        </T>
+        <T bold color={c.brand} size={32}>
+          {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+        </T>
+      </Row>
       {!end && (
         <Step
           title="Minutes"
@@ -99,7 +105,9 @@ function Clock() {
           }}
         />
       </Row>
-      <T size={13}>Keep fixtures open for the timer. Closing stops it.</T>
+      <T size={13} color={c.muted}>
+        Keep fixtures open for the timer. Closing stops it.
+      </T>
     </Card>
   );
 }
@@ -134,7 +142,7 @@ function ScoreCard({
       </T>
       <Step title={s.teams[g.a].name} n={a} min={0} set={setA} />
       <Step title={s.teams[g.b].name} n={b} min={0} set={setB} />
-      <Btn label="Record score" onPress={() => record([a, b])} />
+      <Btn primary label="Record score" onPress={() => record([a, b])} />
     </Card>
   );
 }
@@ -166,7 +174,8 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
   }
   return (
     <Sheet title="Fixtures" close={close}>
-      <Choices
+      <OptionField
+        label="Competition format"
         items={["Round robin", "Knockout"]}
         value={format}
         set={(f) => {
@@ -199,17 +208,34 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
       <Clock />
       {table && (
         <Card>
-          <T bold>Played · Goal difference · Points</T>
+          <T bold size={18}>
+            Standings
+          </T>
+          <Row>
+            <T flex bold>
+              Team
+            </T>
+            {["P", "GD", "Pts"].map((label) => (
+              <View key={label} style={{ width: 42, alignItems: "center" }}>
+                <T size={13} bold>
+                  {label}
+                </T>
+              </View>
+            ))}
+          </Row>
           {table.map((t) => (
             <Row key={t.i}>
               <T bold flex>
                 {s.teams[t.i].name}
               </T>
-              <T>
-                {t.played} {t.gd} {t.points}
-              </T>
+              {[t.played, t.gd, t.points].map((value, i) => (
+                <View key={i} style={{ width: 42, alignItems: "center" }}>
+                  <T bold={i === 2}>{value}</T>
+                </View>
+              ))}
             </Row>
           ))}
+          <T size={12}>Played · Goal difference · Points</T>
         </Card>
       )}
       {pages > 1 && (

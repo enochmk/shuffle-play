@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Choices, Step, T, Btn, Row, Card } from "./ui";
+import { OptionField, Step, T, Btn, Row, Card } from "./ui";
 import { useApp } from "./state";
 import { plan } from "./draw";
 export function Rules() {
@@ -24,20 +24,23 @@ export function Rules() {
   }
   return (
     <>
-      <Choices
+      <OptionField
+        label="Draw method"
         items={["Random", "Balanced"]}
         value={config.balanced ? "Balanced" : "Random"}
         set={(v) =>
           patch({ config: { ...config, balanced: v === "Balanced" } })
         }
       />
-      <Choices
+      <OptionField
+        label="Captains"
         items={["No captains", "Draw captains"]}
         value={config.captains ? "Draw captains" : "No captains"}
         set={(v) =>
           patch({ config: { ...config, captains: v === "Draw captains" } })
         }
       />
+      <T bold>Player profiles</T>
       <T>
         Pick a player to rate, lock or pair. Locked and paired players skip the
         bench.
@@ -68,7 +71,8 @@ export function Rules() {
               })
             }
           />
-          <Choices
+          <OptionField
+            label="Position"
             items={["Any", "Keeper", "Defence", "Midfield", "Forward"]}
             value={p.position || "Any"}
             set={(position) =>
@@ -126,6 +130,8 @@ export function Rules() {
         />
       ))}
       <Btn
+        danger
+        quiet
         label="Clear locks and pairs"
         onPress={() =>
           patch({

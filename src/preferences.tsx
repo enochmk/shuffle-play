@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { appName, appVersion } from "./brand";
-import { Switch, Linking, Platform, Pressable, View } from "react-native";
+import { Linking, Platform, Pressable, View } from "react-native";
 import {
   ArrowLeft,
   ChevronRight,
@@ -24,7 +24,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react-native";
-import { Page, T, Row, Card, OptionField, Btn, useTheme } from "./ui";
+import { Page, T, Row, Card, OptionField, Btn, useTheme, Toggle } from "./ui";
 import { useApp, initial, notice, confirmAction } from "./state";
 import { backup, restore } from "./files";
 import { schema } from "./backup";
@@ -39,6 +39,7 @@ function Back() {
   return (
     <Btn
       label="Back"
+      only
       icon={ArrowLeft}
       quiet
       onPress={() => (router.canGoBack() ? router.back() : router.navigate("/settings"))}
@@ -143,7 +144,7 @@ function ToggleRow({
       icon={icon}
       first={first}
       right={
-        <Switch
+        <Toggle
           accessibilityLabel={label}
           value={checked}
           onValueChange={onChange}

@@ -1,7 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { Pressable } from "react-native";
-import { ArrowLeft, Shuffle, Share2 } from "lucide-react-native";
-import { Page, Card, T, Btn, Row, Field } from "./ui";
+import { Pressable, View } from "react-native";
+import {
+  ArrowLeft,
+  Shuffle,
+  Share2,
+  Pencil,
+  ChevronRight,
+  Lock,
+  Unlock,
+  Trophy,
+} from "lucide-react-native";
+import { Page, Card, T, Btn, Row, Field, useTheme } from "./ui";
+import { Kit } from "./kit";
 
 export type PresentationEntry = {
   key: string;
@@ -13,8 +23,7 @@ export type PresentationEntry = {
   isSubs?: boolean;
 };
 
-// List presentation screen: action buttons at the top, one card per team
-// (and substitutes). Tapping a card opens that list on its own screen.
+// Tapping a team opens its full roster.
 export function PresentationScreen({
   title,
   total,
@@ -64,55 +73,114 @@ export function PresentationScreen({
   onNewDraw: () => void;
   onClearRoster: () => void;
 }) {
+  const c = useTheme();
   const [drawName, setDrawName] = useState(title);
+  const [editing, setEditing] = useState(false);
+  const teams = entries.filter((entry) => !entry.isSubs);
+  const allLocked = teams.every((team) => team.locked);
   return (
     <Page
       title={title || "Matchday"}
-      right={<Btn label="Fixtures" onPress={onFixtures} />}
+      right={
+        <Btn
+          only
+          quiet
+          icon={Pencil}
+          label="Edit draw name"
+          onPress={() => {
+            setDrawName(title);
+            setEditing(!editing);
+          }}
+        />
+      }
+      footer={
+        <Row>
+          <Btn
+            flex
+            primary
+            label="Shuffle again"
+            icon={Shuffle}
+            onPress={onShuffleAgain}
+          />
+          <Btn label="Share" icon={Share2} onPress={onShare} />
+        </Row>
+      }
     >
-      {quick && <T>Quick Mode · standard random draw</T>}
+      {editing && (
+        <Card>
+          <T bold>Draw name</T>
+          <Field
+            placeholder="Draw name"
+            value={drawName}
+            onChangeText={setDrawName}
+          />
+          <Row>
+            <Btn quiet label="Cancel" onPress={() => setEditing(false)} />
+            <Btn
+              flex
+              primary
+              label="Rename draw"
+              disabled={!drawName.trim() || drawName.trim() === title}
+              onPress={() => {
+                onRenameDraw(drawName.trim());
+                setEditing(false);
+              }}
+            />
+          </Row>
+        </Card>
+      )}
+      <View style={{ gap: 6 }}>
+        <T bold size={16}>
+          {total} players · {teams.length} teams ·{" "}
+          {entries.find((e) => e.isSubs)?.count ?? 0} subs
+        </T>
+        {quick && (
+          <T color={c.muted} size={13}>
+            Quick Mode · Random draw
+          </T>
+        )}
+        {notice}
+      </View>
       <Row>
-        <Btn flex primary label="Shuffle again" icon={Shuffle} onPress={onShuffleAgain} />
-        <Btn label="Share" icon={Share2} onPress={onShare} />
-      </Row>
-      <Row wrap>
-        <Btn label="Partial reshuffle" icon={Shuffle} onPress={onPartial} />
-        <Btn label="Lock all teams" quiet onPress={onLockAll} />
-        <Btn label="Unlock all teams" quiet onPress={onUnlockAll} />
+        <Btn flex label="Fixtures" icon={Trophy} onPress={onFixtures} />
+        <Btn flex label="Partial reshuffle" onPress={onPartial} />
       </Row>
       {hasPrevious && (
         <Btn label="Previous shuffle" icon={ArrowLeft} onPress={onPrevious} />
       )}
       <Row>
-        <Field
-          placeholder="Draw name"
-          value={drawName}
-          onChangeText={setDrawName}
-          style={{ flex: 1 }}
-        />
-        <Btn
-          label="Rename draw"
-          disabled={!drawName.trim() || drawName.trim() === title}
-          onPress={() => onRenameDraw(drawName.trim())}
-        />
-      </Row>
-      <T bold>
-        {total} players · {entries.filter((e) => !e.isSubs).length} teams ·{" "}
-        {entries.find((e) => e.isSubs)?.count ?? 0} subs
-      </T>
-      <Row>
-        <T flex>
-          {movingName
-            ? "Moving " + movingName + " — open a team to place them"
-            : "Tap a team to view its full list"}
+        <T bold size={19} flex>
+          Teams
         </T>
-        {movingName && <Btn label="Cancel" onPress={onCancelMove} />}
         {hasUndo && <Btn label="Undo" onPress={onUndo} />}
+        {movingName && <Btn label="Cancel" onPress={onCancelMove} />}
+        {!allLocked && !movingName && (
+          <Btn
+            quiet
+            only={hasUndo}
+            icon={Lock}
+            label="Lock all teams"
+            onPress={onLockAll}
+          />
+        )}
+        {teams.some((team) => team.locked) && !movingName && (
+          <Btn
+            quiet
+            icon={Unlock}
+            only={!allLocked || hasUndo}
+            label="Unlock all teams"
+            onPress={onUnlockAll}
+          />
+        )}
       </Row>
-      {notice}
+      {movingName && (
+        <T color={c.brand} bold>
+          Moving {movingName} · Choose a team
+        </T>
+      )}
       {entries.map(
         (e, i) =>
-          (e.count || movingName) && (
+          (e.count > 0 || !!movingName) && (
             <Pressable
               key={e.key}
               accessibilityRole="button"
@@ -120,29 +188,22 @@ export function PresentationScreen({
               onPress={() => onOpen(i)}
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
-              <Card
-                style={{
-                  padding: 14,
-                  borderTopWidth: 5,
-                  borderTopColor: e.color,
-                  gap: 2,
-                }}
-              >
+              <Card style={{ padding: 12 }}>
                 <Row>
-                  <T bold flex size={18}>
-                    {e.name} · {e.count}
-                  </T>
-                  <T>{e.isSubs ? "Substitutes ›" : "View list ›"}</T>
+                  <Kit color={e.color} size={44} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <T bold size={17}>
+                      {e.name}
+                    </T>
+                    <T size={13} color={c.muted}>
+                      {e.count} {e.count === 1 ? "player" : "players"}
+                      {e.captainName && " · Captain " + e.captainName}
+                      {e.locked && " · Locked"}
+                    </T>
+                  </View>
+                  {e.locked && <Lock size={16} color={c.muted} />}
+                  <ChevronRight size={20} color={c.muted} />
                 </Row>
-                <T>
-                  {e.captainName ? "Captain © " + e.captainName : ""}
-                  {e.locked ? (e.captainName ? " · " : "") + "Locked team" : ""}
-                  {!e.captainName && !e.locked
-                    ? e.isSubs
-                      ? "Waiting to play"
-                      : "Tap to view the full list"
-                    : ""}
-                </T>
               </Card>
             </Pressable>
           ),

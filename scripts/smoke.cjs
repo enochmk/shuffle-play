@@ -40,6 +40,8 @@ async function smoke() {
     await tap("Save group");
     await wait("Load 32 players");
     console.log("Roster and group saved");
+    await tap("Show 26 more");
+    await tap("Show fewer");
     await tap("Load 32 players");
     await tap("Modes");
     await tap("Both");
@@ -63,9 +65,19 @@ async function smoke() {
     await page.getByText(/Match ·/).first().waitFor();
     await wait("32 players · 4 teams · 0 subs");
     await snap("results");
+    await page.getByRole("button", { name: "Edit draw name" }).click();
+    await page.getByPlaceholder("Draw name").fill("Saturday league");
+    await tap("Rename draw");
+    await wait("Saturday league");
     const teams = page.getByRole("button", { name: /^View / });
     for (const index of [0, 1]) {
       await teams.nth(index).click();
+      if (index === 0) {
+        await page.getByRole("button", { name: "Edit team" }).click();
+        await page.getByPlaceholder("Team name").fill("East stars");
+        await tap("Save team name and colour");
+        await wait("East stars");
+      }
       await page.getByRole("button", { name: /^1\s/ }).first().click();
       await tap("Back to all teams");
     }
@@ -98,11 +110,11 @@ async function smoke() {
     await wait("Number of teams");
     await wait("Players per team");
     await snap("team-defaults");
-    await tap("Back");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await tap("Appearance");
     await tap("Dark");
     await snap("dark");
-    await tap("Back");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await tap("About");
     await wait("Enoch Klufio");
     await wait("+233500025938");

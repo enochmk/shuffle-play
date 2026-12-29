@@ -1,7 +1,7 @@
 import { Kit } from "./kit";
 import { appName } from "./brand";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { View, Pressable, Switch } from "react-native";
+import { View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Shuffle,
@@ -15,16 +15,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
-import {
-  Page,
-  T,
-  Btn,
-  Row,
-  Field,
-  Sheet,
-  Card,
-  useTheme,
-} from "./ui";
+import { Page, T, Btn, Row, Field, Sheet, Card, useTheme, Toggle } from "./ui";
 import { uid, useApp, confirmAction, notice } from "./state";
 import { parse, plan, type Player } from "./draw";
 const sample =
@@ -62,11 +53,7 @@ const PlayerRow = memo(function PlayerRow({
         onPress={() => onToggle(a)}
       >
         <Row>
-          {a.out ? (
-            <Circle color={muted} />
-          ) : (
-            <CheckCircle2 color={brand} />
-          )}
+          {a.out ? <Circle color={muted} /> : <CheckCircle2 color={brand} />}
           <T flex bold color={a.out ? muted : ink}>
             {a.name}
           </T>
@@ -105,6 +92,9 @@ export function Home() {
     p = plan(n, config),
     names = parse(bulk, removeNumbering),
     entries = parse(name, false);
+  const visiblePlayers = players.filter((a) =>
+    a.name.toLowerCase().includes(query.toLowerCase()),
+  );
   const summary =
     p.error ||
     p.count +
@@ -144,9 +134,7 @@ export function Home() {
     [patch],
   );
   function add(list: string[], replace = false, id = "") {
-    list = list
-      .map((n) => n.replace(/\s+/g, " ").trim())
-      .filter(Boolean);
+    list = list.map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean);
     if (!list.length) return;
     const base = replace ? [] : players,
       seen = new Set(
@@ -239,15 +227,14 @@ export function Home() {
         </View>
         <Row>
           <Field
-            placeholder="Player name — one per line for several"
-            placeholderTextColor="#586962"
+            placeholder="Enter player names"
+            accessibilityHint="Use one line per player"
             autoCapitalize="words"
             autoCorrect={false}
             multiline
             style={{
               flex: 1,
-              color: "#112922",
-              backgroundColor: "white",
+              backgroundColor: c.card,
               maxHeight: 120,
               textAlignVertical: "center",
             }}
@@ -325,27 +312,29 @@ export function Home() {
             value={query}
             onChangeText={search}
           />
-          <Card>
-            {players
-              .filter((a) => a.name.toLowerCase().includes(query.toLowerCase()))
-              .map((a) => (
-                <PlayerRow
-                  key={a.id}
-                  a={a}
-                  brand={c.brand}
-                  muted={c.muted}
-                  ink={c.ink}
-                  onToggle={togglePlayer}
-                  onEdit={editPlayer}
-                  onRemove={removePlayer}
-                />
-              ))}
+          <Card style={{ gap: 4, paddingVertical: 8 }}>
+            {!visiblePlayers.length && (
+              <T color={c.muted}>No matching players</T>
+            )}
+            {visiblePlayers.map((a) => (
+              <PlayerRow
+                key={a.id}
+                a={a}
+                brand={c.brand}
+                muted={c.muted}
+                ink={c.ink}
+                onToggle={togglePlayer}
+                onEdit={editPlayer}
+                onRemove={removePlayer}
+              />
+            ))}
           </Card>
         </>
       )}
       {sheet === "paste" ? (
         <Sheet title="Paste players" close={close}>
           <Btn
+            icon={ClipboardList}
             label="Read clipboard"
             onPress={() =>
               Clipboard.getStringAsync()
@@ -361,8 +350,10 @@ export function Home() {
             onChangeText={paste}
           />
           <Row>
-            <T flex>Remove numbering</T>
-            <Switch
+            <T flex bold>
+              Remove numbering
+            </T>
+            <Toggle
               accessibilityLabel="Remove numbering"
               value={removeNumbering}
               onValueChange={(v) => {
@@ -390,6 +381,7 @@ export function Home() {
         </Sheet>
       ) : sheet ? (
         <Sheet title="Edit player" close={close}>
+          <T bold>Player name</T>
           <Field placeholder="Player name" value={edit} onChangeText={rename} />
           <Btn
             primary

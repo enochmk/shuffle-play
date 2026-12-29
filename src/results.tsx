@@ -3,12 +3,12 @@ import { useFocusEffect } from "expo-router";
 import { Matches } from "./matches";
 import { Export } from "./export";
 import { useState, useEffect, useCallback } from "react";
-import { Pressable, View, BackHandler, Switch } from "react-native";
+import { Pressable, View, BackHandler } from "react-native";
 import { Undo2, CheckCircle2, Circle } from "lucide-react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useAudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
-import { Card, T, Btn, Row, Sheet, useTheme } from "./ui";
+import { Card, T, Btn, Row, Sheet, useTheme, Toggle } from "./ui";
 import { Reveal } from "./reveal";
 import { PresentationScreen } from "./presentation";
 import { TeamDetailScreen } from "./teamDetail";
@@ -233,6 +233,7 @@ export function Results({ s }: { s: Session }) {
         locked={isSubs ? undefined : locked.includes(ids[detail])}
         nameDraft={name}
         colorDraft={color}
+        teamColor={t.color}
         onName={rename}
         onColor={tint}
         onSaveEdit={
@@ -343,82 +344,86 @@ export function Results({ s }: { s: Session }) {
           <T color={c.muted}>
             Select teams to reshuffle. Other teams will remain unchanged.
           </T>
-          {s.teams.map((t, i) => {
-            const isLocked = locked.includes(ids[i]),
-              on = selectedIds.includes(ids[i]);
-            return (
-              <Pressable
-                key={ids[i]}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on, disabled: isLocked }}
-                disabled={isLocked}
-                onPress={() => toggleSelected(ids[i])}
-                style={({ pressed }) => ({
-                  minHeight: 44,
-                  justifyContent: "center",
-                  opacity: isLocked ? 0.5 : pressed ? 0.65 : 1,
-                })}
-              >
+          <Card style={{ gap: 4 }}>
+            {s.teams.map((t, i) => {
+              const isLocked = locked.includes(ids[i]),
+                on = selectedIds.includes(ids[i]);
+              return (
+                <Pressable
+                  key={ids[i]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on, disabled: isLocked }}
+                  disabled={isLocked}
+                  onPress={() => toggleSelected(ids[i])}
+                  style={({ pressed }) => ({
+                    minHeight: 44,
+                    justifyContent: "center",
+                    opacity: isLocked ? 0.5 : pressed ? 0.65 : 1,
+                  })}
+                >
+                  <Row>
+                    {on ? (
+                      <CheckCircle2 color={c.brand} />
+                    ) : (
+                      <Circle color={c.muted} />
+                    )}
+                    <View
+                      style={{
+                        width: 12,
+                        height: 12,
+                        borderRadius: 6,
+                        backgroundColor: t.color,
+                      }}
+                    />
+                    <T flex bold={on}>
+                      {t.name}
+                      {isLocked ? " · locked" : ""}
+                    </T>
+                    <T size={13} color={c.muted}>{t.players.length} players</T>
+                  </Row>
+                </Pressable>
+              );
+            })}
+            <Row>
+              <Btn
+                flex
+                label="Select all"
+                onPress={() => setSelectedIds([...eligibleIds])}
+              />
+              <Btn flex label="Clear all" onPress={() => setSelectedIds([])} />
+            </Row>
+          </Card>
+          <Card style={{ gap: 16 }}>
+            <Row>
+              <T flex>Include substitutes</T>
+              <Toggle
+                accessibilityLabel="Include substitutes"
+                disabled={!s.bench.length}
+                value={includeSubs}
+                onValueChange={setIncludeSubs}
+              />
+            </Row>
+            {!quick && (
+              <>
                 <Row>
-                  {on ? (
-                    <CheckCircle2 color={c.brand} />
-                  ) : (
-                    <Circle color={c.muted} />
-                  )}
-                  <View
-                    style={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: 6,
-                      backgroundColor: t.color,
-                    }}
+                  <T flex>Keep captains in place</T>
+                  <Toggle
+                    accessibilityLabel="Keep captains in place"
+                    value={keepCaptains}
+                    onValueChange={setKeepCaptains}
                   />
-                  <T flex bold={on}>
-                    {t.name}
-                    {isLocked ? " · locked" : ""}
-                  </T>
-                  <T color={c.muted}>{t.players.length} players</T>
                 </Row>
-              </Pressable>
-            );
-          })}
-          <Row>
-            <Btn
-              flex
-              label="Select all"
-              onPress={() => setSelectedIds([...eligibleIds])}
-            />
-            <Btn flex label="Clear all" onPress={() => setSelectedIds([])} />
-          </Row>
-          <Row>
-            <T flex>Include substitutes</T>
-            <Switch
-              accessibilityLabel="Include substitutes"
-              disabled={!s.bench.length}
-              value={includeSubs}
-              onValueChange={setIncludeSubs}
-            />
-          </Row>
-          {!quick && (
-            <>
-              <Row>
-                <T flex>Keep captains in place</T>
-                <Switch
-                  accessibilityLabel="Keep captains in place"
-                  value={keepCaptains}
-                  onValueChange={setKeepCaptains}
-                />
-              </Row>
-              <Row>
-                <T flex>Respect player locks</T>
-                <Switch
-                  accessibilityLabel="Respect player locks"
-                  value={respectLocks}
-                  onValueChange={setRespectLocks}
-                />
-              </Row>
-            </>
-          )}
+                <Row>
+                  <T flex>Respect player locks</T>
+                  <Toggle
+                    accessibilityLabel="Respect player locks"
+                    value={respectLocks}
+                    onValueChange={setRespectLocks}
+                  />
+                </Row>
+              </>
+            )}
+          </Card>
           <T bold>
             {selectedIds.length} teams selected ·{" "}
             {selectedIds.reduce(
@@ -442,13 +447,14 @@ export function Results({ s }: { s: Session }) {
       {changesOpen && summary && (
         <Sheet title="What changed" close={() => setChangesOpen(false)}>
           {summary.moved.length ? (
-            summary.moved.map((m) => (
-              <Row key={m.id}>
-                <T flex>
-                  {m.name} · {m.from} → {m.to}
-                </T>
-              </Row>
-            ))
+            <Card>
+              {summary.moved.map((m) => (
+                <Row key={m.id}>
+                  <T bold flex>{m.name}</T>
+                  <T flex color={c.muted}>{m.from} → {m.to}</T>
+                </Row>
+              ))}
+            </Card>
           ) : (
             <T>No players changed teams.</T>
           )}

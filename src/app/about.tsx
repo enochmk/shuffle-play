@@ -22,9 +22,11 @@ export default function About() {
   return (
     <Page
       title="About the creator"
-      right={
+      left={
         <Btn
           label="Back"
+          quiet
+          only
           icon={ArrowLeft}
           onPress={() => router.navigate("/settings")}
         />
@@ -34,7 +36,8 @@ export default function About() {
         style={{
           backgroundColor: "#073c31",
           alignItems: "center",
-          padding: 24,
+          padding: 20,
+          borderWidth: 0,
         }}
       >
         <Image
