@@ -125,21 +125,17 @@ export function Groups() {
             />
           )}
           <Btn
-            label={"Load " + g.players.length + " players"}
+            label={"Add " + g.players.length + " players"}
             onPress={() => {
-              const load = () => {
+              const ids = new Set(players.map((player) => player.id));
+              const additions = g.players.filter((player) => !ids.has(player.id));
+              if (additions.length) {
                 patch({
-                  title: g.name,
-                  matchDate: "",
-                  players: g.players,
-                  config: data.prefs.defaults,
-                  current: null,
+                  ...(!players.length && { title: g.name, matchDate: "" }),
+                  players: [...players, ...additions],
                 });
-                router.navigate("/");
-              };
-              if (players.length)
-                confirmAction("Replace the current roster?", load);
-              else load();
+              }
+              router.navigate("/");
             }}
           />
         </Card>
