@@ -114,9 +114,7 @@ export function SubstitutesScreen() {
             primary
             label="Accept"
             accessibilityLabel="Accept substitutes"
-            onPress={() => {
-              if (acceptSubstitutes()) router.replace("/results");
-            }}
+            onPress={acceptSubstitutes}
           />
         </Row>
       }

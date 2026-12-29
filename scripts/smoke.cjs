@@ -128,6 +128,29 @@ async function smoke() {
       .click();
     await page.waitForURL((url) => url.pathname === "/");
     await wait("Who’s playing?");
+    // A remainder exercises the separate substitutes route. Back should
+    // pop exactly one draw, and Done should also remove the roster.
+    const press = (name) =>
+      page.getByRole("button", { name, exact: true }).last().click();
+    await field.fill(Array.from({ length: 33 }, (_, i) => "Sub test " + i).join("\n"));
+    await press("Next");
+    for (const exit of ["Back", "Done"]) {
+      await press("Shuffle starters");
+      await page.waitForURL("**/starters");
+      await press("Next");
+      await press("Accept substitutes");
+      await page.waitForURL("**/results");
+      await wait("✓ Teams confirmed");
+      await press(exit);
+      if (exit === "Back") {
+        await page.waitForURL("**/roster");
+        await wait("Starting players");
+      }
+    }
+    await page.waitForURL((url) => url.pathname === "/");
+    await wait("Who’s playing?");
+    assert.equal(await field.inputValue(), "");
+    console.log("Substitutes, Back and Done passed");
     // Enter 32 names directly on Home and continue with Next.
     await page
       .getByPlaceholder("Enter player names")
@@ -167,7 +190,7 @@ async function smoke() {
     await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().click();
     await page.getByText(/Match ·/).first().waitFor();
     // Default title gained the picked date automatically.
-    await page.getByText(/Match day - \d{2}\/\d{2}\/\d{4}/).first().waitFor();
+    await page.getByText(/Match day - \d{2}\/\d{2}$/).first().waitFor();
     await page.getByText(/32 players · 4 teams · 0 subs/).first().waitFor();
     await page.getByRole("button", { name: "Next", exact: true }).last().waitFor();
     await sameRow("Clear roster", "Shuffle again", "Next");

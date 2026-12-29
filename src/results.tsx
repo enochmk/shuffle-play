@@ -150,9 +150,8 @@ export function Results({
       router.replace("/substitutes");
       return;
     }
-    const stage = acceptStarters();
-    if (stage === "finalized") router.replace("/results");
-    else if (stage === "substitutes") router.replace("/substitutes");
+    // Only the focused route guard replaces a finalized draw with Results.
+    if (acceptStarters() === "substitutes") router.replace("/substitutes");
   }
   function move(i: number, other?: string) {
     if (!moving) return;

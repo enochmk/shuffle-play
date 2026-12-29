@@ -1,20 +1,21 @@
 import { useCallback } from "react";
-import { View } from "react-native";
+import { Home } from "../../home";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Results } from "../../results";
 import { useApp } from "../../state";
-import { useTheme } from "../../ui";
 import { isFinalized } from "../../draw";
 
 export default function Screen() {
   const { data } = useApp(),
     router = useRouter(),
-    s = data.current,
-    c = useTheme();
+    s = data.current;
   useFocusEffect(
     useCallback(() => {
       if (!s) {
-        router.dismissTo("/");
+        // Done clears the session after saving. Unwind the shuffle stack
+        // in one operation, including the roster underneath Results.
+        if (router.canDismiss()) router.dismissAll();
+        else router.replace("/");
       } else if (!isFinalized(s)) router.replace("/starters");
     }, [router, s]),
   );
@@ -23,6 +24,6 @@ export default function Screen() {
   return s ? (
     <Results key={s.id} s={s} final={isFinalized(s)} />
   ) : (
-    <View style={{ flex: 1, backgroundColor: c.bg }} />
+    <Home />
   );
 }
