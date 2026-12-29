@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { BackHandler, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2 } from "lucide-react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { Page, T, Btn, Row, Card, useTheme } from "./ui";
@@ -41,11 +42,27 @@ export function SubstitutesScreen() {
   const s = data.current;
   const bench = s?.bench ?? [];
 
-  useEffect(() => {
-    if (!s) router.replace("/roster");
-    else if (isFinalized(s)) router.replace("/results");
-    else if (s.stage === "starters") router.replace("/starters");
-  }, [router, s]);
+  // Redirect only while focused; keep rendering the current stage while
+  // it runs so accepting substitutes never flashes a blank screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!s) router.replace("/roster");
+      else if (isFinalized(s)) router.replace("/results");
+      else if (s.stage === "starters") router.replace("/starters");
+    }, [router, s]),
+  );
+  // Flow screens replace each other (see Results), so hardware Back would
+  // otherwise pop past Starters to the roster; match the on-screen Back.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (!s || isFinalized(s) || s.stage === "starters") return false;
+        router.replace("/starters");
+        return true;
+      });
+      return () => sub.remove();
+    }, [router, s]),
+  );
 
   useShake(
     data.prefs.shake && bench.length > 0 && !animating && s?.stage === "substitutes",
@@ -59,7 +76,8 @@ export function SubstitutesScreen() {
     },
   );
 
-  if (!s || isFinalized(s) || s.stage === "starters") return null;
+  if (!s || s.stage === "starters")
+    return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   const groups = teamSubstitutes(s);
   const orderKey = JSON.stringify(groups.map((group) => group.map((p) => p.id)));
   const canRestore = !!s.previousBenchTeamOrder;

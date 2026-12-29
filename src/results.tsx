@@ -142,14 +142,17 @@ export function Results({
     pick("");
   }
   function onAcceptStarters() {
+    // Flow screens replace each other, keeping exactly one step in the
+    // stack: Back from the final screen then lands on the roster (or
+    // home) instead of a defunct starters/substitutes screen below it.
     // Already accepted: reviewing starters must not reshuffle the bench.
     if (s.startersAccepted && s.bench.length) {
-      router.push("/substitutes");
+      router.replace("/substitutes");
       return;
     }
     const stage = acceptStarters();
     if (stage === "finalized") router.replace("/results");
-    else if (stage === "substitutes") router.push("/substitutes");
+    else if (stage === "substitutes") router.replace("/substitutes");
   }
   function move(i: number, other?: string) {
     if (!moving) return;
