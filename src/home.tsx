@@ -1,9 +1,15 @@
 import { Kit } from "./kit";
 import { appName } from "./brand";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Users, SlidersHorizontal, ArrowRight } from "lucide-react-native";
+import {
+  Users,
+  SlidersHorizontal,
+  ArrowRight,
+  RotateCcw,
+} from "lucide-react-native";
+import { ClearRosterSheet } from "./clearRoster";
 import { Page, T, Btn, Row, Field, Card, useTheme, Toggle } from "./ui";
 import { uid, useApp, confirmAction } from "./state";
 import { isFinalized, parse, plan } from "./draw";
@@ -36,6 +42,30 @@ function EmptyRoster() {
   );
 }
 
+// Drop empty lines at the edges (common in pasted lists) so the names
+// start at the top of the field with no blank padding.
+function stripBlankEdges(text: string) {
+  const lines = text.split("\n");
+  let start = 0;
+  while (start < lines.length && !lines[start].trim()) start++;
+  let end = lines.length;
+  while (end > start && !lines[end - 1].trim()) end--;
+  return lines.slice(start, end).join("\n");
+}
+
+// Names in the field that are not already on the roster (matched by name,
+// duplicates counted separately), so a synced roster list is not re-added.
+function additionsOf(list: string[], roster: string[]) {
+  const pool = [...roster],
+    adds: string[] = [];
+  for (const nm of list) {
+    const i = pool.indexOf(nm);
+    if (i >= 0) pool.splice(i, 1);
+    else adds.push(nm);
+  }
+  return adds;
+}
+
 function SetupRow({
   label,
   value,
@@ -60,23 +90,40 @@ export function Home() {
     { players, config } = data,
     c = useTheme(),
     router = useRouter();
-  const [name, input] = useState(""),
+  const [name, input] = useState(() =>
+      players.map((player) => player.name).join("\n"),
+    ),
     [textH, setTextH] = useState(0),
+    [clearing, setClearing] = useState(false),
     [removeNumbering, setRemoveNumbering] = useState(false);
   // Auto-grow to show every line (web needs an explicit height).
   const lines = name ? name.split("\n").length : 1,
-    fieldH = Math.max(56, textH, lines * 24 + 28);
+    fieldH = Math.max(72, textH, lines * 24 + 44);
   const n = players.filter((player) => !player.out).length,
-    entries = parse(name, removeNumbering),
-    available = n + entries.length,
+    additions = additionsOf(
+      parse(name, removeNumbering),
+      players.map((player) => player.name),
+    ),
+    available = n + additions.length,
     p = plan(available, config);
-  // Next is enabled once the typed names plus the roster satisfy the setup.
+  // Next is enabled once the roster plus any newly typed names fit the setup.
   const canNext = !p.error && available > 0;
+  // Home stays mounted under the roster in the stack, so mirror roster
+  // changes into the field instead of leaving it empty or stale: a group
+  // load or roster edit shows here, and a clear empties it.
+  const prevPlayers = useRef(players);
+  useEffect(() => {
+    if (prevPlayers.current !== players) {
+      prevPlayers.current = players;
+      input(players.map((player) => player.name).join("\n"));
+      setTextH(0);
+    }
+  }, [players]);
   const sizes = [...new Set(p.sizes)].reverse().join("–");
   const draft = data.current && !isFinalized(data.current) ? data.current : null;
 
   function next() {
-    const list = entries;
+    const list = additions;
     if (!list.length) {
       router.push("/roster");
       return;
@@ -89,10 +136,10 @@ export function Home() {
       return false;
     });
     const apply = () => {
+      // The sync effect puts the full roster back into the field.
       patch({
         players: [...players, ...list.map((name) => ({ id: uid(), name }))],
       });
-      input("");
       router.push("/roster");
     };
     if (duplicate)
@@ -101,7 +148,21 @@ export function Home() {
   }
 
   return (
-    <Page title={appName}>
+    <Page
+      title={appName}
+      footer={
+        !!players.length ? (
+          <Btn
+            flex
+            label="Reset"
+            icon={RotateCcw}
+            danger
+            quiet
+            onPress={() => setClearing(true)}
+          />
+        ) : undefined
+      }
+    >
       <Card
         style={
           players.length
@@ -134,10 +195,14 @@ export function Home() {
           style={{
             backgroundColor: c.card,
             height: fieldH,
+            padding: 18,
             textAlignVertical: "top",
           }}
           value={name}
-          onChangeText={input}
+          onChangeText={(text) =>
+            input(text.replace(/^(?:[ \t]*\n)+/, ""))
+          }
+          onBlur={() => input(stripBlankEdges(name))}
           onContentSizeChange={(e) =>
             setTextH(e.nativeEvent.contentSize.height)
           }
@@ -152,9 +217,10 @@ export function Home() {
             onValueChange={setRemoveNumbering}
           />
         </Row>
-        {!!entries.length && (
+        {!!additions.length && (
           <T size={13} bold color={players.length ? c.brand : "#bdfa68"}>
-            {entries.length} {entries.length === 1 ? "player" : "players"} detected
+            {additions.length} new{" "}
+            {additions.length === 1 ? "player" : "players"} detected
           </T>
         )}
         <Row>
@@ -172,7 +238,7 @@ export function Home() {
             onPress={() => router.navigate("/groups")}
           />
         </Row>
-        {!canNext && !!entries.length && (
+        {!canNext && !!additions.length && (
           <T size={13} color={players.length ? c.muted : "#bdfa68"}>
             {p.minimum > available
               ? "Add " +
@@ -214,7 +280,7 @@ export function Home() {
         </Card>
       )}
 
-      {!!(players.length || entries.length) && (
+      {!!(players.length || additions.length) && (
         <>
           <Card style={{ gap: 10 }}>
             <Row>
@@ -281,6 +347,7 @@ export function Home() {
 
         </>
       )}
+      {clearing && <ClearRosterSheet close={() => setClearing(false)} />}
     </Page>
   );
 }
