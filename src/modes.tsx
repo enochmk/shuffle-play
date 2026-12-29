@@ -90,7 +90,7 @@ export function ModesScreen() {
               {summary}
             </T>
             <T size={13} color={c.muted}>
-              {available} available
+              {available} {available === 1 ? "player" : "players"} available
               {config.mode === "Both" && " · " + places + " places"}
               {p.bench > 0 && " · " + p.bench + " subs"}
               {!config.bench &&
