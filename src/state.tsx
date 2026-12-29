@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useRef } from "react";
 import { Alert, Platform, useColorScheme, Text } from "react-native";
 import * as Crypto from "expo-crypto";
 import { read, write } from "./storage";
@@ -47,16 +47,17 @@ function useModel() {
   );
   const [failure, fail] = useState(false);
   const [reveal, show] = useState(false);
-  useEffect(() => {
+  const latest = useRef(data);
+  function patch(v: Partial<Data>) {
+    const next = { ...latest.current, ...v };
+    latest.current = next;
+    set(next);
     try {
-      write(JSON.stringify(data));
+      write(JSON.stringify(next));
       fail(false);
     } catch {
       fail(true);
     }
-  }, [data]);
-  function patch(v: Partial<Data>) {
-    set((old) => ({ ...old, ...v }));
   }
   function save(s: Session, force = false) {
     const found = data.history.some((h) => h.id === s.id);

@@ -178,7 +178,7 @@ export function Results({ s }: { s: Session }) {
             icon={Undo2}
             label="Undo"
             onPress={() => {
-              save(undo);
+              save({ ...undo, competition: s.competition, star: s.star });
               remember(undefined);
               pick("");
             }}

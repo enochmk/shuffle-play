@@ -1,0 +1,84 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+async function smoke() {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 402, height: 874 },
+      deviceScaleFactor: 3,
+    });
+    page.setDefaultTimeout(60000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept());
+    const tap = (name) => page.getByText(name, { exact: true }).first().click();
+    const close = () =>
+      page.getByRole("button", { name: "Close", exact: true }).last().click();
+    const wait = (name) =>
+      page.getByText(name, { exact: true }).first().waitFor();
+    const snap = async (name) => {
+      if (process.env.SHOTS) {
+        await page.waitForTimeout(700);
+        await page.screenshot({
+          path: process.env.SHOTS + "/" + name + ".png",
+        });
+      }
+    };
+    await page.goto(process.env.APP_URL || "http://localhost:8081");
+    await wait("Load 32 players");
+    await snap("home");
+    await tap("Paste list");
+    await page
+      .getByPlaceholder("One name per line")
+      .fill("1. A\n2. B\n3. C\n4. D");
+    await tap("Append");
+    await wait("Players · 4");
+    await tap("Clear");
+    await tap("Load 32 players");
+    await tap("Groups");
+    await tap("Save roster · 32");
+    await tap("Save group");
+    await wait("Load 32 players");
+    console.log("Roster and group saved");
+    await tap("Load 32 players");
+    await tap("Shuffle teams");
+    await wait("32 players · 4 teams · 0 subs");
+    await snap("results");
+    await tap("Enoch");
+    await tap("Michael");
+    await wait("Undo");
+    await tap("Fixtures");
+    await tap("Record score");
+    await wait("Round 1 · Final 0–0");
+    await close();
+    await tap("Undo");
+    await tap("Fixtures");
+    await wait("Round 1 · Final 0–0");
+    await close();
+    console.log("Swap, score and undo passed");
+    await tap("Share");
+    await wait("Save PNG");
+    await snap("share");
+    const file = page.waitForEvent("download");
+    await tap("Save PNG");
+    const png = await file;
+    assert.equal(png.suggestedFilename(), "teams.png");
+    await close();
+    await page.reload();
+    await wait("Shuffle again");
+    await tap("History");
+    await tap("Open draw");
+    await wait("Fixtures");
+    await tap("Settings");
+    await tap("Dark");
+    await snap("dark");
+    assert.deepEqual(errors, []);
+    console.log("PNG, restart, history and theme passed");
+  } finally {
+    await browser.close();
+  }
+}
+smoke().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

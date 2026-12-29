@@ -337,7 +337,9 @@ export function Home() {
             onPress={() => open("rules")}
           />
           <T>
-            {n} available · {p.count * p.size} base places · {p.extra} remaining
+            {n} available ·{" "}
+            {config.mode === "Both" ? p.count * p.size : n - p.bench} places ·{" "}
+            {config.mode === "Both" ? Math.max(0, p.extra) : p.bench} remaining
           </T>
           <T bold>{summary}</T>
           <Btn primary label="Done" onPress={close} />

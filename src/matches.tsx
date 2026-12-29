@@ -132,6 +132,9 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
     comp = s.competition ?? { format: "Round robin", scores: {} },
     { scores, format } = comp;
   const { games, winner, table } = schedule(s.teams.length, comp);
+  const [page, go] = useState(1);
+  const pages = Math.ceil(games.length / 12),
+    current = Math.min(page, pages);
   const next = games.find((g) => !scores[key(g)]);
   function record(g: Game, v: Score) {
     if (format === "Knockout" && v[0] === v[1])
@@ -157,8 +160,10 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
         value={format}
         set={(f) => {
           if (f === format) return;
-          const change = () =>
+          const change = () => {
+            go(1);
             save({ ...s, competition: { format: f, scores: {} } });
+          };
           if (Object.keys(scores).length)
             confirmAction("Change format and reset scores?", change);
           else change();
@@ -196,7 +201,10 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
           ))}
         </Card>
       )}
-      {games.map((g) => (
+      {pages > 1 && (
+        <Step title="Fixture page" n={current} max={pages} set={go} />
+      )}
+      {games.slice((current - 1) * 12, current * 12).map((g) => (
         <ScoreCard
           key={format + key(g)}
           s={s}
