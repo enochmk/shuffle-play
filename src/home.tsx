@@ -3,7 +3,7 @@ import { Calendar } from "./calendar";
 import { appName } from "./brand";
 import { Rules } from "./rules";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { View, Pressable } from "react-native";
+import { View, Pressable, Switch } from "react-native";
 import { useRouter } from "expo-router";
 import {
   Shuffle,
@@ -146,11 +146,12 @@ export function Home() {
   const [name, input] = useState(""),
     [sheet, open] = useState(""),
     [bulk, paste] = useState(""),
+    [removeNumbering, setRemoveNumbering] = useState(false),
     [query, search] = useState(""),
     [edit, rename] = useState("");
   const n = players.filter((p) => !p.out).length,
     p = plan(n, config),
-    names = parse(bulk);
+    names = parse(bulk, removeNumbering);
   const summary =
     p.error ||
     p.count +
@@ -420,6 +421,14 @@ export function Home() {
             value={bulk}
             onChangeText={paste}
           />
+          <Row>
+            <T flex>Remove numbering</T>
+            <Switch
+              accessibilityLabel="Remove numbering"
+              value={removeNumbering}
+              onValueChange={setRemoveNumbering}
+            />
+          </Row>
           <T bold>{names.length} players</T>
           <T>{names.join(" · ")}</T>
           <Row>

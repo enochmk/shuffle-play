@@ -75,15 +75,17 @@ const animals = [
   "Bulls",
   "Foxes",
 ];
-export function parse(s: string) {
+export function parse(s: string, removeNumbering = true) {
   return s
     .split(/[\n,;]+/)
-    .map((n) =>
-      n
-        .trim()
-        .replace(/^(?:\d+[.)\-:]|[-*•])\s*/, "")
-        .trim(),
-    )
+    .map((n) => {
+      const name = n.trim();
+      return (
+        removeNumbering
+          ? name.replace(/^(?:\(\d+\)\.?|\d+[.)\-:]+|[-*•])\s*/, "")
+          : name
+      ).trim();
+    })
     .filter(Boolean);
 }
 export function plan(n: number, c: Config) {
