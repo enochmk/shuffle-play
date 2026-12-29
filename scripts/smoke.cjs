@@ -26,10 +26,35 @@ async function smoke() {
     };
     await page.goto(process.env.APP_URL || "http://localhost:8081");
     await wait("Who’s playing?");
-    assert.equal(await page.getByText("Load 32 players").count(), 0);
+    assert.equal(await page.getByText("Add 32 players").count(), 0);
     await snap("home");
-    // Paste 32 numbered names straight into the Home field; Next enables
-    // once the setup is satisfied.
+    // The roster must be reachable even before the team setup fits.
+    const field = page.getByPlaceholder("Enter player names");
+    const rowNumber = (n) => page.getByText("#" + n, { exact: true });
+    await field.fill("Long player name ".repeat(5) + "\nJo");
+    const first = await rowNumber(1).boundingBox();
+    const second = await rowNumber(2).boundingBox();
+    assert.ok(second.y - first.y > first.height);
+    await field.fill("  1. Sam  \n  \n2. Alex  ");
+    await page.getByLabel("Remove numbering").click();
+    assert.equal(await field.inputValue(), "Sam\nAlex");
+    assert.equal(await rowNumber(2).count(), 1);
+    assert.equal(await rowNumber(3).count(), 0);
+    await page.getByLabel("Remove numbering").click();
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex");
+    await page.getByRole("button", { name: "Groups", exact: true }).click();
+    await tap("New group");
+    await page.getByPlaceholder("Group name").fill("Executive");
+    await page.getByPlaceholder("Player names", { exact: true }).fill("Pat\nJo");
+    await tap("Save group");
+    await tap("Add 2 players");
+    await field.waitFor();
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nJo");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await wait("Starting players");
+    await page.getByLabel("Back to home").click();
+    await wait("Add players");
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nJo");
     await page
       .getByPlaceholder("Enter player names")
       .fill(Array.from({ length: 32 }, (_, i) => `${i + 1}. Player ${i + 1}`).join("\n"));
@@ -65,11 +90,11 @@ async function smoke() {
     await page.getByText("Groups", { exact: true }).last().click();
     await tap("Save roster · 32");
     await tap("Save group");
-    await wait("Load 32 players");
+    await wait("Add 32 players");
     console.log("Roster and group saved");
     await tap("Show 26 more");
     await tap("Show fewer");
-    await tap("Load 32 players");
+    await tap("Add 32 players");
     // Home Next (roster already valid) opens the roster preview.
     await page.getByRole("button", { name: "Next", exact: true }).last().click();
     await wait("Starting players");
