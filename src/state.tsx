@@ -1,0 +1,44 @@
+import React,{createContext,useContext,useState,useEffect} from 'react'
+import {Alert,Platform,useColorScheme,Text} from 'react-native'
+import * as Crypto from 'expo-crypto'
+import {read,write} from './storage'
+import {type Player,type Session,defaults,draw,randomIndex} from './draw'
+import {Theme,light,night} from './ui'
+export const uid=()=>Crypto.randomUUID()
+export function confirmAction(message:string,yes:()=>void){
+if(Platform.OS==='web'){if(window.confirm(message))yes()}
+else Alert.alert('Shuffler',message,[{text:'Cancel',style:'cancel'},{text:'Continue',onPress:yes}])
+}
+export function notice(message:string){if(Platform.OS==='web')window.alert(message);else Alert.alert('Shuffler',message)}
+type Group={id:string,name:string,players:Player[]}
+export const initial={version:1,players:[] as Player[],config:defaults,title:'Matchday',groups:[] as Group[],history:[] as Session[],current:null as Session|null,prefs:{theme:'System',accent:'Green',motion:true,haptics:true,sound:false,auto:true,date:true,branding:true,template:'Classic',defaults}}
+export type Data=typeof initial
+function useModel(){
+const [data,set]=useState<Data>(()=>JSON.parse(read()||'null')??initial)
+const [failure,fail]=useState(false)
+const [reveal,show]=useState(false)
+useEffect(()=>{try{write(JSON.stringify(data));fail(false)}catch{fail(true)}},[data])
+function patch(v:Partial<Data>){set(old=>({...old,...v}))}
+function save(s:Session,force=false){
+const found=data.history.some(h=>h.id===s.id)
+patch({current:s,history:found?data.history.map(h=>h.id===s.id?s:h):force||data.prefs.auto?[s,...data.history]:data.history})
+}
+function generate(previous?:Session){
+const config=previous?.config??data.config
+const roster=previous?[...previous.teams.flatMap(t=>t.players),...previous.bench]:data.players
+try{
+let buf=new Uint32Array(128),index=128
+const result=draw(roster,config,n=>randomIndex(n,()=>{if(index===128){Crypto.getRandomValues(buf);index=0}return buf[index++]}))
+save({...result,title:previous?.title??data.title,config,id:uid(),date:Date.now()})
+show(data.prefs.motion)
+}catch(e){notice(String(e))}
+}
+return {data,patch,generate,save,reveal,show,failure}
+}
+const Context=createContext<ReturnType<typeof useModel>>(null!)
+export const useApp=()=>useContext(Context)
+export function Provider({children}:{children:React.ReactNode}){
+const model=useModel(),p=model.data.prefs,system=useColorScheme()
+const c=(p.theme==='System'?system==='dark':p.theme==='Dark')?night:light
+return <Context.Provider value={model}><Theme.Provider value={c}>{model.failure&&<Text style={{backgroundColor:'#ffc'}}>Storage full. Changes are temporary.</Text>}{children}</Theme.Provider></Context.Provider>
+}
