@@ -28,12 +28,19 @@ async function smoke() {
     await wait("Who’s playing?");
     assert.equal(await page.getByText("Add 32 players").count(), 0);
     await snap("home");
+    await page.getByRole("button", { name: "Help" }).click();
+    await wait("How to use ShufflePlay");
+    await wait("Shuffle and share");
+    await close();
+    await page.getByText("How to use ShufflePlay").waitFor({ state: "detached" });
     // The roster must be reachable even before the team setup fits.
     const field = page.getByPlaceholder("Enter player names");
-    const rowNumber = (n) => page.getByText("#" + n, { exact: true });
+    const rowNumber = (n) => page.getByText(String(n), { exact: true });
     await field.fill("Long player name ".repeat(5) + "\nJo");
     const first = await rowNumber(1).boundingBox();
     const second = await rowNumber(2).boundingBox();
+    const inputBox = await field.boundingBox();
+    assert.ok(first.x + first.width < inputBox.x);
     assert.ok(second.y - first.y > first.height);
     await field.fill("  1. Sam  \n  \n2. Alex  ");
     await page.getByLabel("Remove numbering").click();
