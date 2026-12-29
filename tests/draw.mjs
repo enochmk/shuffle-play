@@ -40,6 +40,12 @@ test("examples", () => {
   assert.ok(plan(28, { ...defaults, mode: "Both" }).error);
   assert.throws(() => draw([], defaults, randomInt));
 });
+test("fourth colour team is Grey, not Gold", () => {
+  const { teams } = draw(players.slice(0, 32), defaults, randomInt);
+  assert.equal(teams[3].name, "Grey");
+  assert.equal(teams[3].color, "#6b7280");
+  assert.ok(!teams.some((t) => t.name === "Gold"));
+});
 test("every attendee once, sizes respected", () => {
   for (let n = 2; n <= 120; n++)
     for (let mode of ["Teams", "Size", "Both"])
