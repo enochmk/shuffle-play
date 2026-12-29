@@ -55,10 +55,17 @@ export default function About() {
           Creator of ShufflePlay · Accra, Ghana
         </T>
         <T color="white">
-          Software developer in Accra building mobile apps, web apps, USSD
-          services and the backend systems behind them. Creator of
-          ShufflePlay, built to make picking teams and keeping score easier
-          on matchday.
+          I&apos;m a software developer and sports enthusiast who enjoys building
+          practical apps that solve everyday problems.
+        </T>
+        <T color="white">
+          I created ShufflePlay to make organizing friendly games easier,
+          fairer, and more enjoyable. The idea is simple — spend less time
+          debating teams and more time playing.
+        </T>
+        <T color="white">
+          Through ShufflePlay, I hope to bring people together through sport,
+          one great game at a time.
         </T>
       </Card>
       <T bold size={20}>

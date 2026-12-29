@@ -63,6 +63,6 @@ Run `npx expo export --platform android --platform ios` to check production JS b
 
 **Enoch Klufio** — [github.com/enochmk](https://github.com/enochmk) · enochmk94@gmail.com
 
-Software developer based in Accra, Ghana, building mobile apps, web apps, USSD services and backend systems. Creator of ShufflePlay, an offline-first Expo / React Native app (`com.enochmk.shuffler`); state stays on-device, with no account, backend, ads, or analytics.
+Software developer based in Accra, Ghana, building mobile apps, web apps, USSD services and backend systems — practical software businesses and communities use every day. Creator of ShufflePlay, an offline-first Expo / React Native app (`com.enochmk.shuffler`); state stays on-device, with no account, backend, ads, or analytics.
 
 [Product plan](PLAN.md) · [Release checklist and listing](docs/release.md) · [Privacy](docs/privacy.md) · [Releases](https://github.com/enochmk/shuffle-play/releases)

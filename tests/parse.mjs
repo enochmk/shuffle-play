@@ -54,6 +54,14 @@ test("surrounding whitespace and empty lines are ignored", () =>
     "MK",
   ]));
 
+test("inner whitespace is cleaned and multiple lines become multiple players", () =>
+  assert.deepEqual(parse("  John   Smith \t\n\n\tMary\u200b Ann  ", false), [
+    "John Smith",
+    "Mary Ann",
+  ]));
+test("a single line stays a single player", () =>
+  assert.deepEqual(parse("  John   Smith  ", false), ["John Smith"]));
+
 test("parse without the flag keeps the previous stripping behaviour", () =>
   assert.deepEqual(parse("1. Sam\n  2) Alex \n• Jo\n\nAmy, Yaw"), [
     "Sam",
