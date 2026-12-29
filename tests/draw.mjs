@@ -21,3 +21,13 @@ assert.deepEqual(r.teams.map(t=>t.players.length),p.sizes)
 assert.deepEqual([...r.teams.flatMap(t=>t.players),...r.bench].map(p=>p.id).sort(),roster.map(p=>p.id).sort())
 assert.equal(r.bench.length,p.bench)
 }})
+test('locks, grouped players, opponents, captains and skill balance',()=>{
+let roster=players.slice(0,8).map((p,i)=>({...p,skill:i<4?5:1,lock:i===0?2:0}))
+let config={...defaults,count:2,balanced:true,captains:true,rules:[{a:'0',b:'4',together:true},{a:'0',b:'1',together:false}]}
+const {teams}=draw(roster,config,randomInt)
+assert.ok(teams[1].players.some(p=>p.id==='0'))
+assert.ok(teams[1].players.some(p=>p.id==='4'))
+assert.ok(teams[0].players.some(p=>p.id==='1'))
+assert.ok(teams.every(t=>t.players.some(p=>t.captain===p.id)))
+assert.throws(()=>draw(roster,{...config,rules:[...config.rules,{a:'0',b:'4',together:false}]},randomInt))
+})

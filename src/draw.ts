@@ -31,6 +31,48 @@ export function draw(roster:Player[],config:Config,pick:(n:number)=>number){
 const active=roster.filter(p=>!p.out),{error,sizes}=plan(active.length,config)
 if(error)throw Error(error)
 let pool=mix(active,pick)
-const teams:Team[]=sizes.map((s,i)=>({name:config.naming==='Letters'&&i<26?'Team '+String.fromCharCode(65+i):config.naming==='Animals'&&animals[i]||config.naming==='Colours'&&labels[i]||'Team '+(i+1),color:colors[i%colors.length],players:pool.splice(0,s)}))
-return {teams,bench:pool}
+const reserved=new Set(config.rules.flatMap(r=>[r.a,r.b]))
+const subs=pool.filter(p=>!p.lock&&!reserved.has(p.id)).slice(0,plan(active.length,config).bench)
+if(subs.length!==plan(active.length,config).bench)throw Error('Too many protected players for the available places.')
+pool=pool.filter(p=>!subs.includes(p))
+const bins=config.balanced||config.rules.length||pool.some(p=>p.lock)?assign(pool,sizes,config):null
+const teams:Team[]=sizes.map((s,i)=>({name:config.naming==='Letters'&&i<26?'Team '+String.fromCharCode(65+i):config.naming==='Animals'&&animals[i]||config.naming==='Colours'&&labels[i]||'Team '+(i+1),color:colors[i%colors.length],players:bins?.[i]??pool.splice(0,s)}))
+if(config.captains)for(const t of teams)t.captain=t.players[pick(t.players.length)].id
+return {teams,bench:subs}
+}
+
+// Form inseparable groups, then try the most constrained groups first.
+// Random input order breaks ties. Balancing is a heuristic, never a hard rule.
+function assign(pool:Player[],sizes:number[],c:Config){
+const bins:Player[][]=sizes.map(()=>[])
+const groups=pool.map(p=>[p])
+const apart=new Map<string,Set<string>>()
+for(const r of c.rules){
+const a=groups.find(g=>g.some(p=>p.id===r.a)),b=groups.find(g=>g.some(p=>p.id===r.b))
+if(!a||!b)continue
+if(r.together){if(a!==b){a.push(...b);groups.splice(groups.indexOf(b),1)}}
+else for(const [x,y] of [[r.a,r.b],[r.b,r.a]]){if(!apart.has(x))apart.set(x,new Set());apart.get(x)!.add(y)}
+}
+const conflicts=(a:Player[],b:Player[])=>a.some(p=>b.some(q=>apart.get(p.id)?.has(q.id)))
+if(groups.some(g=>conflicts(g,g)))throw Error('A pair cannot both stay together and play apart.')
+const rating=(g:Player[])=>g.reduce((s,p)=>s+(p.skill??3),0)
+const weight=(g:Player[])=>g.some(p=>p.lock)?1e7:g.length*1000+g.filter(p=>apart.has(p.id)).length*100+(c.balanced?rating(g):0)
+groups.sort((a,b)=>weight(b)-weight(a))
+let tries=0
+function place(k:number):boolean{
+if(k===groups.length)return true
+if(++tries>20000)throw Error('Search limit reached. Try fewer restrictions.')
+const g=groups[k]
+const cost=(i:number)=>!c.balanced?0:rating(bins[i])/sizes[i]+g.reduce((s,p)=>s+(p.position?bins[i].filter(q=>q.position===p.position).length*5:0),0)
+const choices=bins.map((_,i)=>i).filter(i=>bins[i].length+g.length<=sizes[i]&&g.every(p=>!p.lock||p.lock===i+1)&&!conflicts(g,bins[i]))
+choices.sort((a,b)=>cost(a)-cost(b))
+for(const i of choices){
+bins[i].push(...g)
+if(place(k+1))return true
+bins[i].splice(-g.length)
+}
+return false
+}
+if(!place(0))throw Error('These locks or pairs do not fit. Adjust the rules or team sizes.')
+return bins
 }
