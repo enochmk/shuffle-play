@@ -1,6 +1,12 @@
 {
   "name": "shuffleplay",
   "version": "1.0.0",
+  "description": "Offline-first team generator for Android and iOS. Draw squads, share team sheets, and run fixtures and tournaments — no account or network needed.",
+  "author": {
+    "name": "Enoch Klufio",
+    "email": "enochmk94@gmail.com",
+    "url": "https://github.com/enochmk"
+  },
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",

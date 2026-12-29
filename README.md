@@ -2,6 +2,10 @@
 
 Split a roster into teams, send the team sheet to your group and keep score. Built for Android and iOS with React Native, Expo SDK 58 and TypeScript. No account or network needed for a draw.
 
+Offline-first team generator for Android and iOS — draw squads, share team sheets, and run fixtures and tournaments, with no account or network needed.
+
+by [Enoch Klufio](https://github.com/enochmk) ([@enochmk](https://github.com/enochmk)) · Current release: [v1.0.0](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.0) — see [Releases](https://github.com/enochmk/shuffle-play/releases) for downloads.
+
 <p>
 <img width="31%" src="docs/screenshots/results.png" alt="Four teams of eight">
 <img width="31%" src="docs/screenshots/share.png" alt="Team sheet preview">
@@ -55,4 +59,10 @@ The smoke test needs Google Chrome and the running web preview on port 8081. Ove
 
 Run `npx expo export --platform android --platform ios` to check production JS bundles. EAS preview and store profiles are in [eas.json](eas.json). Signing and submission are separate release steps.
 
-[Product plan](PLAN.md) · [Release checklist and listing](docs/release.md) · [Privacy](docs/privacy.md)
+## Author
+
+**Enoch Klufio** — [github.com/enochmk](https://github.com/enochmk) · enochmk94@gmail.com
+
+Creator of ShufflePlay, based in Accra, Ghana. Offline-first Expo / React Native app (`com.enochmk.shuffler`); state stays on-device, with no account, backend, ads, or analytics.
+
+[Product plan](PLAN.md) · [Release checklist and listing](docs/release.md) · [Privacy](docs/privacy.md) · [Releases](https://github.com/enochmk/shuffle-play/releases)
