@@ -351,3 +351,57 @@ function assign(pool: Player[], sizes: number[], c: Config) {
     );
   return bins;
 }
+
+export type Entry = { raw: string; text: string; player?: Player };
+
+export function entries(players: Player[]): Entry[] {
+  return players.map((player) => ({
+    raw: player.name,
+    text: player.name,
+    player,
+  }));
+}
+
+export function cleanEntries(rows: Entry[], strip: boolean): Entry[] {
+  return rows.flatMap(({ raw, player }) =>
+    parse(raw, false).map((original, index) => ({
+      raw: original,
+      text: strip ? parse(original, true).join("") : original,
+      player: index === 0 ? player : undefined,
+    })),
+  );
+}
+
+// Keep unchanged lines attached to their IDs and original numbering.
+// Leave the active line untrimmed while typing spaces or pressing Return.
+export function editEntries(rows: Entry[], value: string, strip: boolean) {
+  const lines = value.split("\n");
+  const visible = rows.filter((row) => row.text || !row.raw);
+  let start = 0;
+  while (start < lines.length && visible[start]?.text === lines[start]) start++;
+  let end = lines.length,
+    oldEnd = visible.length;
+  while (
+    end > start &&
+    oldEnd > start &&
+    lines[end - 1] === visible[oldEnd - 1].text
+  ) {
+    end--;
+    oldEnd--;
+  }
+  const changed = lines.slice(start, end).map((text, i) => {
+    const old = start + i < oldEnd ? visible[start + i] : undefined;
+    const prefix =
+      strip && old && old.raw.endsWith(old.text) && old.text
+        ? old.raw.slice(0, -old.text.length)
+        : "";
+    return { raw: text ? prefix + text : "", text, player: old?.player };
+  });
+  return [
+    ...visible.slice(0, start),
+    ...(changed.length > 1 && !(changed.length === 2 && changed[1].text === "")
+      ? cleanEntries(changed, strip)
+      : changed),
+    ...visible.slice(oldEnd),
+  ];
+}
