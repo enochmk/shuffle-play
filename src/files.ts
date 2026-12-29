@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing'
 import * as Media from 'expo-media-library/legacy'
 import {File,Paths} from 'expo-file-system'
 import {getDocumentAsync} from 'expo-document-picker'
-export async function output(view:View,save:boolean){
+export async function output(view:React.ComponentRef<typeof View>,save:boolean){
 const uri=await captureRef(view,{format:'png',quality:1})
 if(!save)return Sharing.shareAsync(uri,{mimeType:'image/png'})
 if(Platform.OS==='ios'&&!(await Media.requestPermissionsAsync(true)).granted)throw Error('Allow photo access or use Share PNG.')

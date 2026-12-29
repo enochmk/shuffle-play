@@ -1,7 +1,7 @@
 import {View} from 'react-native'
 import {toPng} from 'html-to-image'
 function download(href:string,name:string){let a=document.createElement('a');a.href=href;a.download=name;a.click()}
-export async function output(view:View,save:boolean){
+export async function output(view:React.ComponentRef<typeof View>,save:boolean){
 const src=await toPng(view as unknown as HTMLElement,{pixelRatio:2})
 if(!save&&navigator.share){const files=[new File([await (await fetch(src)).blob()],'teams.png',{type:'image/png'})];if(navigator.canShare?.({files}))return navigator.share({files})}
 download(src,'teams.png')

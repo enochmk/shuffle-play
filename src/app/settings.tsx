@@ -1,1 +1,1 @@
-import {Page} from '../ui'; export default function Screen(){return <Page title='settings'/>}
+export {Preferences as default} from '../preferences'

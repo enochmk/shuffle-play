@@ -40,5 +40,5 @@ export const useApp=()=>useContext(Context)
 export function Provider({children}:{children:React.ReactNode}){
 const model=useModel(),p=model.data.prefs,system=useColorScheme()
 const c=(p.theme==='System'?system==='dark':p.theme==='Dark')?night:light
-return <Context.Provider value={model}><Theme.Provider value={c}>{model.failure&&<Text style={{backgroundColor:'#ffc'}}>Storage full. Changes are temporary.</Text>}{children}</Theme.Provider></Context.Provider>
+return <Context.Provider value={model}><Theme.Provider value={p.accent==="Green"?c:{...c,brand:p.accent==="Ocean"?(c.dark?"#7dcaff":"#145fa6"):(c.dark?"#e0afff":"#8235a6"),soft:c.dark?"#263047":"#edf0fa"}}>{model.failure&&<Text style={{backgroundColor:'#ffc'}}>Storage full. Changes are temporary.</Text>}{children}</Theme.Provider></Context.Provider>
 }

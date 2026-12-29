@@ -7,7 +7,7 @@ import type {Session} from './draw'
 import {output} from './files'
 export const templates=['Classic','Pitch','Dark','Minimal']
 export function Export({s,close}:{s:Session,close:()=>void}){
-const {data:{prefs}}=useApp(),[style,set]=useState(prefs.template),[i,select]=useState(-1),[title,rename]=useState(s.title),ref=useRef<View>(null)
+const {data:{prefs}}=useApp(),[style,set]=useState(prefs.template),[i,select]=useState(-1),[title,rename]=useState(s.title),ref=useRef<React.ComponentRef<typeof View>>(null)
 const all=[...s.teams,...(s.bench.length?[{name:'Substitutes',players:s.bench,color:'#64748b',captain:''}]:[])]
 const teams=(i<0?all:[all[i]]).map(t=>({...t,lines:t.players.map((p,j)=>(j+1)+'. '+p.name+(p.id===t.captain?' (C)':''))}))
 const date=prefs.date?new Date(s.date).toLocaleDateString():'',brand=prefs.branding?'Made with Shuffler':''
