@@ -148,7 +148,7 @@ export function Preferences() {
         <Btn
           label="Contact and support"
           onPress={() =>
-            Linking.openURL("https://github.com/enochmk/shuffler/issues")
+            Linking.openURL("https://github.com/enochmk/shuffle-play/issues")
           }
         />
       </Card>
