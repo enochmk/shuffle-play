@@ -63,7 +63,8 @@ const session = z.object({
     .optional(),
 });
 export const schema = z.object({
-  version: z.literal(1),
+  // v1 backups predate the Bench default migration; both still restore.
+  version: z.union([z.literal(1), z.literal(2)]),
   players,
   config,
   title: str,

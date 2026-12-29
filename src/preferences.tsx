@@ -391,7 +391,25 @@ export function DataSettings() {
     try {
       let s = await restore();
       if (!s) return;
-      let next = schema.parse(JSON.parse(s));
+      let parsed = schema.parse(JSON.parse(s)),
+        migrate = parsed.version < 2,
+        next = {
+          ...parsed,
+          version: 2 as const,
+          config: {
+            ...parsed.config,
+            mode: "Both" as const,
+            ...(migrate ? { bench: true } : {}),
+          },
+          prefs: {
+            ...parsed.prefs,
+            defaults: {
+              ...parsed.prefs.defaults,
+              mode: "Both" as const,
+              ...(migrate ? { bench: true } : {}),
+            },
+          },
+        };
       confirmAction("Replace all local data with this backup?", () =>
         patch(next),
       );

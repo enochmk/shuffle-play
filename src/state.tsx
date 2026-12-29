@@ -52,7 +52,7 @@ export function notice(message: string) {
 }
 type Group = { id: string; name: string; players: Player[] };
 export const initial = {
-  version: 1,
+  version: 2,
   players: [] as Player[],
   config: defaults,
   title: "Matchday",
@@ -90,17 +90,29 @@ export type Data = typeof initial;
 function useModel() {
   const [data, set] = useState<Data>(() => {
     const stored = JSON.parse(read() || "null");
+    // v1 → v2: extras became substitutes by default and team mode was
+    // removed. One-time migration for installs saved before those defaults;
+    // choices made afterwards (e.g. Distribute) are preserved.
+    const migrate = !stored?.version || stored.version < 2;
     return stored
       ? {
           ...initial,
           ...stored,
-          // Team mode was removed: teams × players-per-team is always set.
-          config: { ...stored.config, mode: "Both" },
+          version: 2,
+          config: {
+            ...stored.config,
+            mode: "Both",
+            ...(migrate ? { bench: true } : {}),
+          },
           prefs: {
             ...initial.prefs,
             ...stored.prefs,
             quick: stored.prefs?.quick ?? false,
-            defaults: { ...stored.prefs?.defaults, mode: "Both" },
+            defaults: {
+              ...stored.prefs?.defaults,
+              mode: "Both",
+              ...(migrate ? { bench: true } : {}),
+            },
           },
         }
       : initial;
