@@ -3,37 +3,92 @@ import { appName } from "./brand";
 import { useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { Users, ArrowRight, RotateCcw } from "lucide-react-native";
+import { CircleHelp, Users, ArrowRight, RotateCcw } from "lucide-react-native";
 import { ClearRosterSheet } from "./clearRoster";
-import { Page, T, Btn, Row, Field, Card, useTheme, Toggle } from "./ui";
+import { Page, T, Btn, Row, Field, Card, useTheme, Sheet, Toggle } from "./ui";
 import { uid, useApp, confirmAction } from "./state";
 import { cleanEntries, editEntries, entries, isFinalized } from "./draw";
 
 function EmptyRoster() {
   return (
-    <View style={{ alignItems: "center", gap: 8, paddingVertical: 12 }}>
-      <View
-        accessible={false}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <View style={{ marginRight: -22, transform: [{ rotate: "-24deg" }] }}>
-          <Kit size={68} color="#62ccff" />
+    <View style={{ backgroundColor: "#073c31", borderRadius: 18, padding: 16 }}>
+      <Row>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T bold size={21} color="white">
+            Who’s playing?
+          </T>
+          <T size={14} color="#c4dfd5">
+            One name per line
+          </T>
         </View>
-        <View style={{ zIndex: 1, marginTop: -16 }}>
-          <Kit size={88} color="#bdfa68" />
+        <View
+          aria-hidden
+          style={{ flexDirection: "row", alignItems: "center" }}
+        >
+          <View style={{ marginRight: -18, transform: [{ rotate: "-20deg" }] }}>
+            <Kit size={44} color="#62ccff" />
+          </View>
+          <View style={{ zIndex: 1, marginTop: -8 }}>
+            <Kit size={54} color="#bdfa68" />
+          </View>
+          <View style={{ marginLeft: -18, transform: [{ rotate: "20deg" }] }}>
+            <Kit size={44} color="#ff924d" />
+          </View>
         </View>
-        <View style={{ marginLeft: -22, transform: [{ rotate: "8deg" }] }}>
-          <Kit size={68} color="#ff924d" />
-        </View>
-      </View>
-      <T size={26} bold color="white">
-        Who’s playing?
-      </T>
+      </Row>
     </View>
+  );
+}
+
+const guide = [
+  [
+    "Add players",
+    "Type or paste one name per line. Turn on Remove numbering to strip list numbers. Groups adds saved players to your list.",
+  ],
+  [
+    "Check the roster",
+    "Tap Next. Mark anyone sitting out by tapping their checkmark. Go back to Home to add more names.",
+  ],
+  [
+    "Set up teams",
+    "Open Modes beside search to choose the number of teams and players per team. Put extras on the bench or distribute them across teams.",
+  ],
+  [
+    "Shuffle and share",
+    "Shuffle the teams, make any swaps, then accept the starters. If you have substitutes, shuffle and accept their order too. Share the final team sheet or start fixtures.",
+  ],
+];
+
+function HomeHelp({ close }: { close: () => void }) {
+  const c = useTheme();
+  return (
+    <Sheet title="How to use ShufflePlay" close={close}>
+      {guide.map(([title, body], index) => (
+        <View key={title} style={{ flexDirection: "row", gap: 12 }}>
+          <View
+            style={{
+              backgroundColor: c.soft,
+              minWidth: 32,
+              minHeight: 32,
+              borderRadius: 16,
+              alignItems: "center",
+              justifyContent: "center",
+              alignSelf: "flex-start",
+            }}
+          >
+            <T bold color={c.brand}>
+              {index + 1}
+            </T>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T bold size={17}>
+              {title}
+            </T>
+            <T color={c.muted}>{body}</T>
+          </View>
+        </View>
+      ))}
+    </Sheet>
   );
 }
 
@@ -44,15 +99,18 @@ export function Home() {
     router = useRouter();
   const [rows, setRows] = useState(() => entries(players)),
     [textH, setTextH] = useState(0),
+    [help, setHelp] = useState(false),
     [clearing, setClearing] = useState(false),
     [removeNumbering, setRemoveNumbering] = useState(false);
   const name = rows
     .filter((row) => row.text || !row.raw)
     .map((row) => row.text)
     .join("\n");
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const showIcons = (width - 32) / fontScale >= 336;
   const lines = name.split("\n");
-  const gutter = 26 + (String(lines.length).length + 1) * 10 * fontScale;
+  const inset = 10;
+  const gutter = 10 + String(lines.length).length * 10 * fontScale;
   const typography = {
     fontSize: 16,
     lineHeight: 26,
@@ -130,31 +188,17 @@ export function Home() {
   return (
     <Page
       title={appName}
-      footer={
-        !!players.length ? (
-          <Btn
-            flex
-            label="Reset"
-            icon={RotateCcw}
-            danger
-            quiet
-            onPress={() => setClearing(true)}
-          />
-        ) : undefined
+      right={
+        <Btn
+          label="Help"
+          quiet
+          only={width / fontScale < 360}
+          icon={CircleHelp}
+          onPress={() => setHelp(true)}
+        />
       }
     >
-      <Card
-        style={
-          players.length
-            ? undefined
-            : {
-                backgroundColor: "#073c31",
-                borderWidth: 0,
-                padding: 18,
-                gap: 16,
-              }
-        }
-      >
+      <View style={{ gap: 14 }}>
         {!players.length && <EmptyRoster />}
         {!!players.length && (
           <Row>
@@ -166,7 +210,12 @@ export function Home() {
             </T>
           </Row>
         )}
-        <View style={{ minHeight: Math.max(72, textH) }}>
+        <View
+          style={{
+            marginLeft: gutter,
+            minHeight: Math.max(144, textH),
+          }}
+        >
           <Field
             placeholder="Enter player names"
             accessibilityHint="Use one line per player. Names can be pasted directly."
@@ -179,8 +228,9 @@ export function Home() {
               position: "absolute",
               inset: 0,
               ...typography,
-              paddingHorizontal: 16,
-              paddingLeft: gutter,
+              paddingHorizontal: inset,
+              outlineStyle: "solid",
+              outlineWidth: 0,
               paddingVertical: 16,
               textAlignVertical: "top",
             }}
@@ -200,8 +250,7 @@ export function Home() {
             importantForAccessibility="no-hide-descendants"
             style={{
               paddingVertical: 17,
-              paddingRight: 17,
-              paddingLeft: gutter + 1,
+              paddingHorizontal: inset + 1,
             }}
           >
             {lines.map((line, index) => (
@@ -213,8 +262,8 @@ export function Home() {
                   <Text
                     style={{
                       position: "absolute",
-                      left: -gutter + 6,
-                      width: gutter - 18,
+                      left: -gutter - inset - 1,
+                      width: gutter - 7,
                       textAlign: "right",
                       color: c.muted,
                       fontVariant: ["tabular-nums"],
@@ -223,7 +272,7 @@ export function Home() {
                       includeFontPadding: false,
                     }}
                   >
-                    {"#" + ++number}
+                    {++number}
                   </Text>
                 )}
               </View>
@@ -231,7 +280,7 @@ export function Home() {
           </View>
         </View>
         <Row>
-          <T flex bold color={players.length ? undefined : "white"}>
+          <T flex bold>
             Remove numbering
           </T>
           <Toggle
@@ -246,20 +295,37 @@ export function Home() {
         <Row>
           <Btn
             flex
+            icon={showIcons ? Users : undefined}
+            label="Groups"
+            onPress={() => router.navigate("/groups")}
+          />
+          <Btn
+            flex
+            icon={showIcons ? RotateCcw : undefined}
+            label="Reset"
+            danger
+            disabled={!players.length && !rows.length}
+            onPress={() => {
+              if (players.length) setClearing(true);
+              else
+                confirmAction("Clear entered names?", () => {
+                  setRows([]);
+                  setTextH(0);
+                });
+            }}
+          />
+          <Btn
+            flex
             primary
-            icon={ArrowRight}
+            icon={showIcons ? ArrowRight : undefined}
             label="Next"
             disabled={!list.length}
             onPress={next}
           />
-          <Btn
-            icon={Users}
-            label="Groups"
-            onPress={() => router.navigate("/groups")}
-          />
         </Row>
-      </Card>
+      </View>
 
+      {help && <HomeHelp close={() => setHelp(false)} />}
       {!!draft && (
         <Card
           style={{
