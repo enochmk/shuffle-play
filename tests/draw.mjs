@@ -104,3 +104,61 @@ test("knockout byes and advancement", () => {
   assert.equal(schedule(5, c).winner, 0);
   assert.equal(schedule(5, c).games.length, 4);
 });
+
+test("every permutation of three players occurs once across valid index paths", () => {
+  const paths = new Set();
+  for (let a = 0; a < 3; a++)
+    for (let b = 0; b < 2; b++) {
+      let picks = [a, b];
+      const result = draw(players.slice(0, 3), { ...defaults, count: 2 }, () =>
+        picks.shift(),
+      );
+      paths.add(
+        result.teams
+          .flatMap((t) => t.players)
+          .map((p) => p.id)
+          .join(""),
+      );
+    }
+  assert.equal(paths.size, 6);
+});
+test("balancing spreads keepers and respects skill levels", () => {
+  const roster = players
+    .slice(0, 16)
+    .map((p, i) => ({
+      ...p,
+      skill: i < 4 ? 5 : 1,
+      position: i < 4 ? "Keeper" : "",
+    }));
+  const result = draw(roster, { ...defaults, balanced: true }, randomInt);
+  for (const t of result.teams) {
+    assert.equal(t.players.filter((p) => p.position === "Keeper").length, 1);
+    assert.equal(
+      t.players.reduce((n, p) => p.skill + n, 0),
+      8,
+    );
+  }
+});
+test("protected players stay off the bench and impossible locks fail", () => {
+  const roster = players
+    .slice(0, 9)
+    .map((p, i) => ({ ...p, lock: i === 0 ? 2 : 0 }));
+  const config = {
+    ...defaults,
+    count: 2,
+    mode: "Both",
+    size: 4,
+    bench: true,
+    rules: [{ a: "1", b: "2", together: true }],
+  };
+  assert.ok(
+    !["0", "1", "2"].includes(draw(roster, config, randomInt).bench[0].id),
+  );
+  assert.throws(() =>
+    draw(
+      roster.map((p) => ({ ...p, lock: 1 })),
+      config,
+      randomInt,
+    ),
+  );
+});
