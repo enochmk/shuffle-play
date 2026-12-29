@@ -1,0 +1,9 @@
+# Shuffler privacy
+
+The standalone app stores player names, attendance, optional ratings and roles, groups, scores, draws and preferences on your device. Shuffler has no account, advertising SDK, analytics service or developer backend. Your operating system may include app data in device backups.
+
+Clipboard access is used for importing or copying names. Photo access is used to save team sheets. Notifications can alert you when a timer expires. Sharing and exported plain-text backups may send personal information to destinations you choose. Only share with intended recipients.
+
+Remove individual groups or history entries, or choose Settings → Reset Shuffler to erase the app’s saved records. Delete exported files, photos and external backups separately. Browser preview data is stored in the browser.
+
+For support, open a [GitHub issue](https://github.com/enochmk/shuffler/issues). Issues are public. Please leave out player names and personal information.
