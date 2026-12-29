@@ -1,11 +1,11 @@
-# Shuffler
+# ShufflePlay
 
 Split a roster into teams, send the team sheet to your group and keep score. Built for Android and iOS with React Native, Expo SDK 58 and TypeScript. No account or network needed for a draw.
 
 <p>
-<img width="31%" src="docs/screenshots/home.png" alt="Add players or try a practice draw">
 <img width="31%" src="docs/screenshots/results.png" alt="Four teams of eight">
 <img width="31%" src="docs/screenshots/share.png" alt="Team sheet preview">
+<img width="31%" src="docs/screenshots/dark.png" alt="Settings in dark mode">
 </p>
 
 ## Your first draw
@@ -38,7 +38,7 @@ npm ci
 npm start
 ```
 
-Open in compatible Expo Go or use a native development build. Run the browser preview with `npm run web`. Native storage uses SQLite. The preview uses localStorage. Neither is encrypted by Shuffler. Use sample data for screenshots.
+Open in compatible Expo Go or use a native development build. Run the browser preview with `npm run web`. Native storage uses SQLite. The preview uses localStorage. Neither is encrypted by ShufflePlay. Use sample data for screenshots.
 
 ```sh
 npm test

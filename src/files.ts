@@ -1,3 +1,4 @@
+import { backupFilename } from "./brand";
 import { View, Platform } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -18,7 +19,7 @@ export async function output(
   await Media.saveToLibraryAsync(uri);
 }
 export async function backup(text: string) {
-  const file = new File(Paths.cache, "shuffler.json");
+  const file = new File(Paths.cache, backupFilename);
   file.create({ overwrite: true });
   file.write(text);
   await Sharing.shareAsync(file.uri, {

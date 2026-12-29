@@ -1,3 +1,4 @@
+import { appName } from "./brand";
 import { useState, useRef } from "react";
 import { View, Share, Platform } from "react-native";
 import { setStringAsync } from "expo-clipboard";
@@ -34,7 +35,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
     ),
   }));
   const date = prefs.date ? new Date(s.date).toLocaleDateString() : "",
-    brand = prefs.branding ? "Made with Shuffler" : "";
+    brand = prefs.branding ? `Made with ${appName}` : "";
   const message = [
     title,
     date,

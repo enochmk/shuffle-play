@@ -1,3 +1,4 @@
+import { appName, appVersion } from "./brand";
 import { Switch, Linking, Platform } from "react-native";
 import { Page, T, Row, Card, Choices, Btn, useTheme } from "./ui";
 import { useApp, initial, notice, confirmAction } from "./state";
@@ -36,7 +37,7 @@ export function Preferences() {
         patch(next),
       );
     } catch {
-      notice("Unable to read this Shuffler backup. Your data is unchanged.");
+      notice(`Unable to read this ${appName} backup. Your data is unchanged.`);
     }
   }
   return (
@@ -90,7 +91,7 @@ export function Preferences() {
           set={(template) => update({ template })}
         />
         {toggle("date", "Show date")}
-        {toggle("branding", "Show Shuffler credit")}
+        {toggle("branding", `Show ${appName} credit`)}
       </Card>
       <Card>
         <T bold size={19}>
@@ -124,7 +125,7 @@ export function Preferences() {
         <Btn
           quiet
           danger
-          label="Reset Shuffler"
+          label={`Reset ${appName}`}
           onPress={() =>
             confirmAction("Erase rosters, groups, results and settings?", () =>
               patch(initial),
@@ -134,13 +135,13 @@ export function Preferences() {
       </Card>
       <Card>
         <T size={19} bold>
-          Shuffler 1.0.0
+          {appName} {appVersion}
         </T>
         <T>Built with Expo, React Native and Lucide.</T>
         <T bold>Privacy</T>
         <T>
           Names and results stay on this device unless you export or share them.
-          Shuffler has no account, ads or analytics. Device backups may include
+          {appName} has no account, ads or analytics. Device backups may include
           local data. Reset removes the app’s records. Delete shared files
           separately.
         </T>

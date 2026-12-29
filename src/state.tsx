@@ -1,3 +1,4 @@
+import { appName } from "./brand";
 import { previousDraw } from "./reshuffle";
 import React, { createContext, useContext, useState, useRef } from "react";
 import { Alert, Platform, useColorScheme, Text } from "react-native";
@@ -10,14 +11,14 @@ export function confirmAction(message: string, yes: () => void) {
   if (Platform.OS === "web") {
     if (window.confirm(message)) yes();
   } else
-    Alert.alert("Shuffler", message, [
+    Alert.alert(appName, message, [
       { text: "Cancel", style: "cancel" },
       { text: "Continue", onPress: yes },
     ]);
 }
 export function notice(message: string) {
   if (Platform.OS === "web") window.alert(message);
-  else Alert.alert("Shuffler", message);
+  else Alert.alert(appName, message);
 }
 type Group = { id: string; name: string; players: Player[] };
 export const initial = {

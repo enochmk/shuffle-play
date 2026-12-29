@@ -2,7 +2,8 @@
 
 ## Listing draft
 
-**Shuffler**  
+**ShufflePlay**
+
 Random teams and match fixtures
 
 Paste the squad list, set your team sizes and draw in seconds. Keep regular groups, mark attendance and send a clean team sheet to your chat. Draw captains, spread goalkeepers across sides or keep friends together. Run a league or knockout, time each match and track the winner. Works offline without an account.

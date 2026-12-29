@@ -1,4 +1,4 @@
-# Shuffler — mobile app plan
+# ShufflePlay — mobile app plan
 
 *Everyone plays. Let chance decide.*
 

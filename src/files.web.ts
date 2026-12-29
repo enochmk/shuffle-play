@@ -1,3 +1,4 @@
+import { backupFilename } from "./brand";
 import { View } from "react-native";
 import { toPng } from "html-to-image";
 function download(href: string, name: string) {
@@ -24,7 +25,7 @@ export async function output(
 export async function backup(s: string) {
   download(
     "data:application/json;charset=utf-8," + encodeURIComponent(s),
-    "shuffler.json",
+    backupFilename,
   );
 }
 export function restore() {

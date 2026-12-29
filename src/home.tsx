@@ -1,3 +1,4 @@
+import { appName } from "./brand";
 import { Rules } from "./rules";
 import { useState } from "react";
 import { View, Pressable } from "react-native";
@@ -131,7 +132,7 @@ export function Home() {
   const close = () => open("");
   return (
     <Page
-      title="Shuffler"
+      title={appName}
       right={
         <Btn
           label="Team setup"

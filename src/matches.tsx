@@ -1,3 +1,4 @@
+import { appName } from "./brand";
 import { useEffect, useState, useRef } from "react";
 import { Platform } from "react-native";
 import { key, schedule, type Game, type Score } from "./games";
@@ -46,7 +47,7 @@ function Clock() {
       )
         return;
       const id = await n.scheduleNotificationAsync({
-        content: { title: "Shuffler", body: "Full time!", sound: "default" },
+        content: { title: appName, body: "Full time!", sound: "default" },
         trigger: {
           type: n.SchedulableTriggerInputTypes.DATE,
           date: new Date(finish),
