@@ -1,5 +1,13 @@
 # Release checklist
 
+## Android alpha 1.0.3-alpha.1
+
+[GitHub prerelease](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.3-alpha.1) · [Signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.3-alpha.1/ShufflePlay-1.0.3-alpha.1.apk)
+
+- Package `com.enochmk.shuffler` · version code `4` · commit `c0b79e1`
+- APK SHA-256 `ee0f2f453f5c0ef701b897151382f710cf354a91d0315dfce26fe9873abb4e44`
+- Rebuild of 1.0.2-alpha.1 with no app-code changes. Repeat the navigation check below for this build; physical-device and iOS checks remain open.
+
 ## Android alpha 1.0.2-alpha.1
 
 [GitHub prerelease](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk) · [Screen guide](project-overview.md)
