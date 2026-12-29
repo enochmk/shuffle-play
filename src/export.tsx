@@ -14,11 +14,11 @@ import { setStringAsync } from "expo-clipboard";
 import { Share2, ImageDown, Check } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { Kickoff } from "./kickoff";
 import { T, Sheet, Btn, Row, OptionField, Field, Card, useTheme, Toggle } from "./ui";
 import { useApp, notice } from "./state";
 import { Calendar } from "./calendar";
-import { colors, isFinalized, type Session } from "./draw";
+import { colors, isFinalized, teamSubstitutes, type Session } from "./draw";
 import { schedule, key } from "./games";
 import {
   APP_LINKS,
@@ -27,7 +27,6 @@ import {
   fontLabel,
   fontScales,
   formatMatchDateTime,
-  formatMatchTime,
   formatText,
   layout,
   playerLine,
@@ -77,7 +76,6 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
   const [footer, setFooter] = useState(prefs.footer);
   const [matchDate, setMatchDate] = useState(s.matchDate ?? data.matchDate ?? "");
   const [matchTime, setMatchTime] = useState(prefs.matchTime);
-  const [showTime, setShowTime] = useState(false);
   const [numbering, setNumbering] = useState(prefs.numbering);
   const [captains, setCaptains] = useState(prefs.captains);
   const [showDate, setShowDate] = useState(prefs.date);
@@ -95,7 +93,7 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
     () => [
       ...s.teams,
       ...(s.bench.length
-        ? [{ name: "Substitutes — playing order", color: "#64748b", players: s.bench, captain: undefined as string | undefined }]
+        ? [{ name: s.benchTeamOrder ? "Substitutes" : "Substitutes — playing order", color: "#64748b", players: s.bench, captain: undefined as string | undefined }]
         : []),
     ],
     [s],
@@ -134,9 +132,18 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
 
   const blocks: Block[] = useMemo(() => {
     if (mode !== "Teams") return competitionBlocks(mode, comp);
+    const assigned = s.benchTeamOrder && selected.includes(subsIndex)
+      ? teamSubstitutes(s) : null;
+    if (assigned && selected.length === 1) {
+      return assigned.flatMap((group, i) => group.length ? [{
+        name: s.teams[i].name + " · Substitutes",
+        color: s.teams[i].color,
+        lines: group.map((p, j) => playerLine(p.name, j + 1, { numbering, captain: false })),
+      }] : []);
+    }
     return allTeams
       .map((t, i) => ({ t, i }))
-      .filter(({ i }) => selected.includes(i))
+      .filter(({ i }) => selected.includes(i) && !(assigned && i === subsIndex))
       .map(({ t, i }) => {
         const edit = lockedExport ? undefined : teamEdits[i];
         return {
@@ -148,10 +155,12 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
               numbering: i === subsIndex ? true : numbering,
               captain: captains && p.id === t.captain,
             }),
-          ),
+          ).concat((assigned?.[i] ?? []).map((p, j) =>
+            "Sub · " + playerLine(p.name, j + 1, { numbering, captain: false }),
+          )),
         };
       });
-  }, [mode, comp, allTeams, selected, teamEdits, numbering, captains, subsIndex, lockedExport]);
+  }, [mode, comp, s, allTeams, selected, teamEdits, numbering, captains, subsIndex, lockedExport]);
 
   const { pages, font } = useMemo(
     () => layout(blocks, sizeId, fontScale, arrangement),
@@ -393,9 +402,10 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
             return (
               <Pressable
                 key={t}
-                accessibilityRole="button"
+                accessibilityRole="radio"
                 accessibilityLabel={t}
-                accessibilityState={{ selected: active }}
+                aria-checked={active}
+                accessibilityState={{ checked: active }}
                 onPress={() => {
                   setTemplate(t);
                   persist({ template: t });
@@ -523,45 +533,13 @@ export function Export({ s, close }: { s: Session; close: () => void }) {
         <T bold>Event title</T>
         <Field placeholder="Event title" value={title} onChangeText={setTitle} />
         <Calendar value={matchDate} set={setMatchDate} />
-        {Platform.OS === "web" ? (
-          <Field
-            placeholder="Kick-off time (HH:mm)"
-            value={matchTime}
-            onChangeText={(v) => {
-              setMatchTime(v);
-              if (/^\d{1,2}:\d{2}$/.test(v)) persist({ matchTime: v });
-            }}
-          />
-        ) : (
-          <>
-            <Btn
-              label={matchTime ? `Kick-off · ${formatMatchTime(matchTime)}` : "Add kick-off time"}
-              onPress={() => setShowTime(!showTime)}
-            />
-            {showTime && (
-              <>
-                <DateTimePicker
-                  mode="time"
-                  value={(() => {
-                    const d = new Date();
-                    const [h2, m2] = matchTime.split(":").map(Number);
-                    if (Number.isFinite(h2)) d.setHours(h2, m2 || 0, 0, 0);
-                    else d.setHours(15, 0, 0, 0);
-                    return d;
-                  })()}
-                  onChange={(_, date) => {
-                    if (!date) return;
-                    const v = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-                    setMatchTime(v);
-                    persist({ matchTime: v });
-                    if (Platform.OS === "android") setShowTime(false);
-                  }}
-                />
-                {Platform.OS === "ios" && <Btn primary label="Done" onPress={() => setShowTime(false)} />}
-              </>
-            )}
-          </>
-        )}
+        <Kickoff
+          value={matchTime}
+          set={(value) => {
+            setMatchTime(value);
+            persist({ matchTime: value });
+          }}
+        />
         <T bold>Venue</T>
         <Field
           placeholder="Venue"

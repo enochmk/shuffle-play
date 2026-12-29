@@ -1,4 +1,6 @@
-import { appName } from "./brand";
+import { datedMatchTitle, defaultTemplate } from "./shareCore";
+import { finishDraw } from "./finish";
+import { notice } from "./dialogs";
 import { previousDraw } from "./reshuffle";
 import React, {
   createContext,
@@ -10,9 +12,7 @@ import React, {
   useEffect,
 } from "react";
 import {
-  Alert,
   AppState,
-  Platform,
   useColorScheme,
   Text,
 } from "react-native";
@@ -26,8 +26,8 @@ import {
   finalizeSession,
   isFinalized,
   randomIndex,
-  reorderByIds,
-  shuffleSubstitutes as shuffleBenchOrder,
+  dealSubstitutes,
+  undoSubstitutes,
 } from "./draw";
 import { quickConfig, quickRoster } from "./quick";
 import {
@@ -35,21 +35,9 @@ import {
   reshuffleUnlocked,
   type PartialOptions,
 } from "./partial";
-import { Theme, light, night } from "./ui";
+import { DialogHost, Theme, light, night } from "./ui";
+export { confirmAction, notice } from "./dialogs";
 export const uid = () => Crypto.randomUUID();
-export function confirmAction(message: string, yes: () => void) {
-  if (Platform.OS === "web") {
-    if (window.confirm(message)) yes();
-  } else
-    Alert.alert(appName, message, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Continue", onPress: yes },
-    ]);
-}
-export function notice(message: string) {
-  if (Platform.OS === "web") window.alert(message);
-  else Alert.alert(appName, message);
-}
 type Group = { id: string; name: string; players: Player[] };
 export const initial = {
   version: 2,
@@ -70,7 +58,7 @@ export const initial = {
     auto: true,
     date: true,
     branding: true,
-    template: "Classic",
+    template: defaultTemplate as string,
     exportSize: "Adaptive",
     fontScale: 1,
     numbering: true,
@@ -179,9 +167,9 @@ function useModel() {
       setTemporary(temporaryRef.current.filter((t) => t.id !== prev.id));
   }, [patch, setTemporary]);
   // Drafts live only in `current` until finalized. Finalized sessions join
-  // History when already there, when forced, or when autosave is on.
+  // History when already there, when autosave is on, or via Done.
   const save = useCallback(
-    (s: Session, force = false) => {
+    (s: Session) => {
       const cur = latest.current,
         found = cur.history.some((h) => h.id === s.id),
         draft = !isFinalized(s);
@@ -191,13 +179,31 @@ function useModel() {
           ? cur.history
           : found
             ? cur.history.map((h) => (h.id === s.id ? s : h))
-            : force || cur.prefs.auto
+            : cur.prefs.auto
               ? [s, ...cur.history]
               : cur.history,
       });
     },
     [patch],
   );
+  const finish = useCallback(() => {
+    const cur = latest.current;
+    if (!cur.current || !isFinalized(cur.current)) return;
+    const next = finishDraw(cur, cur.current, uid());
+    // Commit the roster, history and reset together before leaving results.
+    try {
+      write(JSON.stringify(next));
+    } catch {
+      notice("Could not save the roster. Your draw is still open. Please try again.");
+      return;
+    }
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    persistTimer.current = undefined;
+    latest.current = next;
+    setTemporary([]);
+    fail(false);
+    set(next);
+  }, [setTemporary]);
   const makePick = useCallback(() => {
     let buf = new Uint32Array(128),
       index = 128;
@@ -214,15 +220,12 @@ function useModel() {
     const s = latest.current.current;
     if (!s || isFinalized(s)) return null;
     try {
-      const bench = shuffleBenchOrder(s.bench, makePick());
       if (!s.bench.length) {
-        save(finalizeSession({ ...s, bench }));
+        save(finalizeSession(s));
         return "finalized";
       }
       save({
-        ...s,
-        bench,
-        previousBenchIds: s.bench.map((p) => p.id),
+        ...dealSubstitutes(s, makePick()),
         startersAccepted: true,
         substitutesAccepted: false,
         stage: "substitutes",
@@ -235,23 +238,23 @@ function useModel() {
   }, [makePick, save]);
   const shuffleSubstitutes = useCallback(() => {
     const s = latest.current.current;
-    if (!s || isFinalized(s) || s.bench.length < 2) return;
-    save({
-      ...s,
-      previousBenchIds: s.bench.map((p) => p.id),
-      bench: shuffleBenchOrder(s.bench, makePick()),
-    });
+    if (!s || s.stage !== "substitutes" || !s.bench.length) return;
+    save(dealSubstitutes(s, makePick()));
   }, [makePick, save]);
   const restoreSubstitutes = useCallback(() => {
     const s = latest.current.current;
     if (!s || isFinalized(s)) return;
-    save({ ...s, bench: reorderByIds(s.bench, s.previousBenchIds) });
+    save(undoSubstitutes(s));
   }, [save]);
   const acceptSubstitutes = useCallback((): boolean => {
     const s = latest.current.current;
     if (!s || isFinalized(s)) return false;
     try {
-      save(finalizeSession({ ...s, stage: "substitutes" }));
+      // Legacy unfinished draws preview the original team order.
+      save(finalizeSession({
+        ...s,
+        benchTeamOrder: s.benchTeamOrder ?? s.teams.map((_, i) => i),
+      }));
       return true;
     } catch (e) {
       notice(String(e));
@@ -285,6 +288,8 @@ function useModel() {
           startersAccepted: false,
           substitutesAccepted: false,
           previousBenchIds: undefined,
+          benchTeamOrder: undefined,
+          previousBenchTeamOrder: undefined,
           previousId: prev?.id,
         };
         if (prev?.lockedTeams?.length) {
@@ -314,7 +319,7 @@ function useModel() {
           bench: result.bench,
           ...(quick ? { quick: true } : {}),
           teams: result.teams.map((t) => ({ ...t, id: uid() })),
-          title: prev?.title ?? cur.title,
+          title: prev?.title ?? datedMatchTitle(cur.title, cur.matchDate),
           config,
           id,
           date: now,
@@ -362,6 +367,8 @@ function useModel() {
           startersAccepted: false,
           substitutesAccepted: false,
           previousBenchIds: undefined,
+          benchTeamOrder: undefined,
+          previousBenchTeamOrder: undefined,
           previousId: s.id,
           ...(quick ? { quick: true } : { quick: undefined }),
           id: uid(),
@@ -383,6 +390,7 @@ function useModel() {
       generate,
       partial,
       save,
+      finish,
       acceptStarters,
       shuffleSubstitutes,
       restoreSubstitutes,
@@ -399,6 +407,7 @@ function useModel() {
       generate,
       partial,
       save,
+      finish,
       acceptStarters,
       shuffleSubstitutes,
       restoreSubstitutes,
@@ -446,6 +455,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
           </Text>
         )}
         {children}
+        <DialogHost />
       </Theme.Provider>
     </Context.Provider>
   );

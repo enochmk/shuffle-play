@@ -44,6 +44,8 @@ const session = z.object({
   startersAccepted: flag.optional(),
   substitutesAccepted: flag.optional(),
   previousBenchIds: z.array(str).optional(),
+  benchTeamOrder: z.array(number).optional(),
+  previousBenchTeamOrder: z.array(number).optional(),
   quick: flag.optional(),
   lockedTeams: z.array(str).optional(),
   reshuffle: z
@@ -61,6 +63,16 @@ const session = z.object({
       scores: z.record(str, z.tuple([number, number])),
     })
     .optional(),
+}).refine((s) => {
+  for (const order of [s.benchTeamOrder, s.previousBenchTeamOrder]) {
+    if (!order) continue;
+    if (order.length !== s.teams.length || new Set(order).size !== order.length ||
+        order.some((i) => i >= s.teams.length)) return false;
+  }
+  if (!s.previousBenchTeamOrder) return true;
+  const ids = new Set(s.previousBenchIds);
+  return s.previousBenchIds?.length === s.bench.length &&
+    ids.size === s.bench.length && s.bench.every((p) => ids.has(p.id));
 });
 export const schema = z.object({
   // v1 backups predate the Bench default migration; both still restore.

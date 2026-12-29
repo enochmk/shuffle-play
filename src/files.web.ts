@@ -31,17 +31,34 @@ export async function saveImageFile(uri: string, name = "teams.png") {
 export function cleanupFile(_uri: string) {
   /* data URLs need no cleanup */
 }
-/** Web has no file-producing print API: open a print window (Save as PDF). */
+/** Print the captured pages without opening a separate browser window. */
 export async function sharePdf(uris: string[], _w: number, _h: number) {
-  const win = window.open("", "_blank");
-  if (!win) throw Error("Allow popups or use Save PNG, then print from your browser.");
-  win.document.write(
-    `<html><head><title>ShufflePlay team sheet</title><style>@page{margin:0}body{margin:0}img{width:100%;page-break-after:always}</style></head><body>` +
-      uris.map((src) => `<img src="${src}"/>`).join("") +
-      `</body></html>`,
-  );
-  win.document.close();
-  win.onload = () => win.print();
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;left:-10000px;width:1px;height:1px;border:0";
+  document.body.appendChild(frame);
+  try {
+    const win = frame.contentWindow;
+    if (!win) throw Error("Printing is unavailable. Try Save PNG.");
+    const doc = win.document;
+    doc.title = "ShufflePlay team sheet";
+    const style = doc.createElement("style");
+    style.textContent = "@page{margin:0}body{margin:0}img{display:block;width:100%}img+img{break-before:page}";
+    doc.head.appendChild(style);
+    await Promise.all(uris.map((src) => {
+      const image = doc.createElement("img");
+      image.src = src;
+      doc.body.appendChild(image);
+      return image.decode();
+    }));
+    win.addEventListener("afterprint", () => frame.remove(), { once: true });
+    win.print();
+    // Some browsers omit afterprint on cancellation.
+    window.setTimeout(() => frame.remove(), 120000);
+  } catch (error) {
+    frame.remove();
+    throw error;
+  }
 }
 export async function output(view: ViewRef, save: boolean) {
   const src = await pngDataUrl(view);

@@ -1,3 +1,4 @@
+import { useDialogOpen } from "./dialogs";
 import { useCallback } from "react";
 import { AppState, Platform } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -5,9 +6,10 @@ import { Accelerometer } from "expo-sensors";
 import { shakeDetector } from "./reshuffle";
 
 export function useShake(enabled: boolean, reshuffle: () => void) {
+  const blocked = useDialogOpen();
   useFocusEffect(
     useCallback(() => {
-      if (!enabled || Platform.OS === "web") return;
+      if (blocked || !enabled || Platform.OS === "web") return;
       let subscription:
         ReturnType<typeof Accelerometer.addListener> | undefined;
       let generation = 0;
@@ -40,6 +42,6 @@ export function useShake(enabled: boolean, reshuffle: () => void) {
         app.remove();
         stop();
       };
-    }, [enabled, reshuffle]),
+    }, [blocked, enabled, reshuffle]),
   );
 }

@@ -15,6 +15,7 @@ export type TemplateId =
 export type ContentMode = "Teams" | "Fixtures" | "Results" | "Standings" | "Winners";
 export type Arrangement = "Grid" | "List";
 
+export const defaultTemplate: TemplateId = "Football Pitch";
 export const templates: TemplateId[] = [
   "Classic",
   "Football Pitch",
@@ -30,7 +31,7 @@ export const templates: TemplateId[] = [
 export function templateByName(value: string | undefined): TemplateId {
   if (value === "Pitch") return "Football Pitch";
   if (value === "Dark") return "Dark Mode";
-  return (templates as string[]).includes(value ?? "") ? (value as TemplateId) : "Classic";
+  return (templates as string[]).includes(value ?? "") ? (value as TemplateId) : defaultTemplate;
 }
 
 export const sizes: { id: SizeId; label: string; w: number; h: number }[] = [
@@ -285,6 +286,25 @@ export function formatMatchTime(timeStr: string) {
 }
 export function formatMatchDateTime(dateStr: string, timeStr: string) {
   return [formatMatchDate(dateStr), formatMatchTime(timeStr)].filter(Boolean).join(" ");
+}
+const WEEKDAYS_LONG = [
+  "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+];
+// Title for a new draw: the date is appended automatically (today when no
+// match date is set). The default title becomes e.g.
+// "Wednesday Match day - 30/12/2026"; a custom title gains " - 30/12/2026".
+// Already-dated titles are returned unchanged.
+export function datedMatchTitle(title: string, dateStr: string, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr?.trim() ?? "");
+  const d = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const base = title?.trim() ?? "";
+  if (/\s-\s\d{2}\/\d{2}\/\d{4}$/.test(base)) return base;
+  const short = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  if (!base || base.toLowerCase() === "matchday")
+    return `${WEEKDAYS_LONG[d.getDay()]} Match day - ${short}`;
+  return `${base} - ${short}`;
 }
 
 export function isDarkHex(hex: string) {

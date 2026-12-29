@@ -54,6 +54,10 @@ export type Session = {
   startersAccepted?: boolean;
   substitutesAccepted?: boolean;
   previousBenchIds?: string[];
+  // Deal the shuffled bench round-robin in this random team order.
+  // Older final draws without an order retain their shared bench.
+  benchTeamOrder?: number[];
+  previousBenchTeamOrder?: number[];
   reshuffle?: import("./partial").ReshuffleMeta;
   star?: boolean;
   competition?: import("./games").Competition;
@@ -224,7 +228,34 @@ export function drawStarters(roster: Player[], config: Config, pick: Pick) {
   return { teams, bench: a.substitutes, starters: a.starters, plan: a.plan };
 }
 
-// Order substitutes for play; only the shared bench order changes.
+export function dealSubstitutes(s: Session, pick: Pick): Session {
+  return {
+    ...s,
+    previousBenchIds: s.benchTeamOrder ? s.bench.map((p) => p.id) : undefined,
+    previousBenchTeamOrder: s.benchTeamOrder,
+    bench: shuffleSubstitutes(s.bench, pick),
+    benchTeamOrder: mix(s.teams.map((_, i) => i), pick),
+  };
+}
+
+export function teamSubstitutes(s: Session): Player[][] {
+  const groups = s.teams.map((): Player[] => []);
+  const order = s.benchTeamOrder ?? s.teams.map((_, i) => i);
+  s.bench.forEach((player, i) => groups[order[i % order.length]].push(player));
+  return groups;
+}
+
+export function undoSubstitutes(s: Session): Session {
+  if (!s.previousBenchIds || !s.previousBenchTeamOrder) return s;
+  return {
+    ...s,
+    bench: reorderByIds(s.bench, s.previousBenchIds),
+    benchTeamOrder: s.previousBenchTeamOrder,
+    previousBenchIds: undefined,
+    previousBenchTeamOrder: undefined,
+  };
+}
+
 export function shuffleSubstitutes(bench: Player[], pick: Pick): Player[] {
   return bench.length < 2 ? [...bench] : mix(bench, pick);
 }

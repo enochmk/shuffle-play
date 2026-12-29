@@ -6,6 +6,7 @@ import {
   formatMatchDate,
   formatMatchDateTime,
   formatMatchTime,
+  datedMatchTitle,
   formatText,
   isDarkHex,
   ordinal,
@@ -36,8 +37,9 @@ test("eight templates, legacy names mapped", () => {
   assert.equal(templateByName("Pitch"), "Football Pitch");
   assert.equal(templateByName("Dark"), "Dark Mode");
   assert.equal(templateByName("Neon"), "Neon");
-  assert.equal(templateByName("whatever"), "Classic");
-  assert.equal(templateByName(undefined), "Classic");
+  assert.equal(templateByName("whatever"), "Football Pitch");
+  assert.equal(templateByName(undefined), "Football Pitch");
+  assert.equal(templateByName("Classic"), "Classic");
 });
 
 test("export sizes are exact", () => {
@@ -155,6 +157,21 @@ test("match date/time display format", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal), [
     "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st",
   ]);
+});
+
+test("new draws get a dated title by default", () => {
+  assert.equal(datedMatchTitle("Matchday", "2026-12-30"), "Wednesday Match day - 30/12/2026");
+  assert.equal(datedMatchTitle("", "2026-12-30"), "Wednesday Match day - 30/12/2026");
+  assert.equal(datedMatchTitle("Saturday league", "2026-12-30"), "Saturday league - 30/12/2026");
+  assert.equal(
+    datedMatchTitle("Wednesday Match day - 30/12/2026", "2026-12-30"),
+    "Wednesday Match day - 30/12/2026",
+  );
+  // No match date set: today is used.
+  assert.equal(
+    datedMatchTitle("Matchday", "", new Date(2026, 11, 30, 12)),
+    "Wednesday Match day - 30/12/2026",
+  );
 });
 
 test("dark background detection", () => {

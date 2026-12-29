@@ -55,7 +55,7 @@ const guide = [
   ],
   [
     "Shuffle and share",
-    "Shuffle the teams, make any swaps, then accept the starters. If you have substitutes, shuffle and accept their order too. Share the final team sheet or start fixtures.",
+    "Shuffle the teams, make any swaps, then tap Next. Review each team’s substitutes and tap Accept. Share the team sheet or run fixtures. Tap Done to save the roster and result and start again.",
   ],
 ];
 
@@ -181,7 +181,7 @@ export function Home() {
       router.push("/roster");
     };
     if (duplicate)
-      confirmAction("Keep duplicate names as separate players?", apply);
+      confirmAction("Keep duplicate names as separate players?", apply, "Keep both");
     else apply();
   }
 
@@ -311,7 +311,7 @@ export function Home() {
                 confirmAction("Clear entered names?", () => {
                   setRows([]);
                   setTextH(0);
-                });
+                }, "Clear names", true);
             }}
           />
           <Btn

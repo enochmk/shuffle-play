@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2 } from "lucide-react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { Page, T, Btn, Row, Card, useTheme } from "./ui";
 import { useApp } from "./state";
-import { isFinalized } from "./draw";
+import { PlayerGroup } from "./presentation";
+import { Kit } from "./kit";
+import { isFinalized, teamSubstitutes } from "./draw";
 import { useShake } from "./use-shake";
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export function DrawProgress({ stage }: { stage: "starters" | "bench" | "final" }) {
   const c = useTheme();
@@ -48,7 +48,7 @@ export function SubstitutesScreen() {
   }, [router, s]);
 
   useShake(
-    data.prefs.shake && bench.length > 1 && !animating && !!s && !isFinalized(s),
+    data.prefs.shake && bench.length > 0 && !animating && s?.stage === "substitutes",
     () => {
       if (reduced) shuffleSubstitutes();
       else {
@@ -60,21 +60,20 @@ export function SubstitutesScreen() {
   );
 
   if (!s || isFinalized(s) || s.stage === "starters") return null;
-  const orderKey = bench.map((p) => p.id).join(",");
-  const canRestore =
-    !!s.previousBenchIds &&
-    s.previousBenchIds.join(",") !== orderKey;
+  const groups = teamSubstitutes(s);
+  const orderKey = JSON.stringify(groups.map((group) => group.map((p) => p.id)));
+  const canRestore = !!s.previousBenchTeamOrder;
 
   return (
     <Page
-      title="Substitute order"
+      title="Substitutes"
       footer={
         <Row>
           <Btn
             flex
             accessibilityLabel="Shuffle substitutes"
             label={animating ? "Shuffling…" : "Shuffle"}
-            disabled={bench.length < 2 || animating}
+            disabled={!bench.length || animating}
             onPress={() => {
               if (reduced) shuffleSubstitutes();
               else {
@@ -87,7 +86,7 @@ export function SubstitutesScreen() {
           {canRestore && (
             <Btn
               flex
-              accessibilityLabel="Previous substitute order"
+              accessibilityLabel="Undo substitute shuffle"
               label="Undo"
               onPress={restoreSubstitutes}
             />
@@ -96,7 +95,7 @@ export function SubstitutesScreen() {
             flex
             primary
             label="Accept"
-            accessibilityLabel="Accept substitute order"
+            accessibilityLabel="Accept substitutes"
             onPress={() => {
               if (acceptSubstitutes()) router.replace("/results");
             }}
@@ -128,39 +127,20 @@ export function SubstitutesScreen() {
         </Row>
       </Card>
 
-      <Animated.View key={orderKey} entering={reduced ? undefined : FadeInDown.duration(350)}>
-        <Card
-          style={{
-            backgroundColor: c.benchBg,
-            borderColor: c.benchBorder,
-            gap: 6,
-          }}
-        >
-          <Row>
-            <View
-              style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.benchFg }}
-            />
-            <T bold flex color={c.benchFg}>
-              Substitutes
-            </T>
-            <T bold color={c.benchFg}>
-              {bench.length}
-            </T>
-          </Row>
-          {bench.map((p, i) => (
-            <Row key={p.id}>
-              <T size={13} color={c.muted}>
-                {pad(i + 1)}
-              </T>
-              <T flex bold={i === 0}>
-                {p.name}
-                {i === 0 ? " · Next to play" : ""}
-              </T>
+      <T color={c.muted}>
+        {bench.length} {bench.length === 1 ? "substitute" : "substitutes"} across {s.teams.length} teams. Shuffle to reassign substitutes only.
+      </T>
+      <Animated.View key={orderKey} entering={reduced ? undefined : FadeInDown.duration(350)} style={{ gap: 12 }}>
+        {s.teams.map((team, i) => (
+          <Card key={team.id ?? i} style={{ padding: 12 }}>
+            <Row>
+              <Kit color={team.color} size={36} />
+              <T flex bold size={17}>{team.name}</T>
             </Row>
-          ))}
-        </Card>
+            <PlayerGroup title="Substitutes" players={groups[i]} bench />
+          </Card>
+        ))}
       </Animated.View>
-      <T color={c.muted}>Players come on in this order.</T>
     </Page>
   );
 }

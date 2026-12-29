@@ -103,7 +103,7 @@ export function Groups() {
               icon={Trash2}
               onPress={() =>
                 confirmAction("Delete " + g.name + "?", () =>
-                  patch({ groups: groups.filter((v) => v !== g) }),
+                  patch({ groups: groups.filter((v) => v !== g) }), "Delete", true,
                 )
               }
             />
@@ -159,7 +159,7 @@ export function Groups() {
             onPress={() =>
               new Set(names.map((n) => n.toLowerCase())).size === names.length
                 ? save()
-                : confirmAction("Keep duplicate names?", save)
+                : confirmAction("Keep duplicate names?", save, "Keep both")
             }
           />
         </Sheet>
@@ -256,13 +256,13 @@ export function History() {
         patch({
           history: history.filter((v) => v !== h),
           current: current?.id === h.id ? null : current,
-        }),
+        }), "Delete", true,
       ),
     [history, current, patch],
   );
   const onReuse = useCallback(
     (h: Session) =>
-      confirmAction("Load these players into Shuffle?", () => {
+      confirmAction("Replace the current roster with these players?", () => {
         patch({
           players: [...h.teams.flatMap((t) => t.players), ...h.bench],
           title: h.title,
@@ -271,7 +271,7 @@ export function History() {
           current: null,
         });
         router.navigate("/");
-      }),
+      }, "Load roster", true),
     [patch, router],
   );
   const onOpen = useCallback(

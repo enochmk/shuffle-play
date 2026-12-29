@@ -169,7 +169,7 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
       format === "Knockout" &&
       games.some((k) => k.round > g.round && scores[key(k)])
     )
-      confirmAction("Clear later rounds and update this score?", commit);
+      confirmAction("Clear later rounds and update this score?", commit, "Update", true);
     else commit();
   }
   return (
@@ -185,7 +185,7 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
             save({ ...s, competition: { format: f, scores: {} } });
           };
           if (Object.keys(scores).length)
-            confirmAction("Change format and reset scores?", change);
+            confirmAction("Change format and reset scores?", change, "Reset scores", true);
           else change();
         }}
       />

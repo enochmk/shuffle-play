@@ -20,7 +20,7 @@ import {
   summarizeReshuffle,
   type ReshuffleSummary,
 } from "./partial";
-import { isFinalized, type Player, type Session, type Team } from "./draw";
+import { isFinalized, teamSubstitutes, type Player, type Session, type Team } from "./draw";
 import { formatMatchDateTime } from "./shareCore";
 export function Results({
   s,
@@ -33,6 +33,7 @@ export function Results({
     generate,
     partial,
     save,
+    finish,
     acceptStarters,
     data,
     reveal,
@@ -118,6 +119,7 @@ export function Results({
     const id = ids[i];
     setLocked(locked.includes(id) ? locked.filter((x) => x !== id) : [...locked, id]);
   }
+  const assigned = isFinal && s.benchTeamOrder ? teamSubstitutes(s) : null;
   const all: Team[] = [
     ...s.teams,
     { name: "Substitutes", color: c.muted, players: s.bench },
@@ -132,6 +134,9 @@ export function Results({
       ...next,
       startersAccepted: false,
       substitutesAccepted: false,
+      benchTeamOrder: undefined,
+      previousBenchTeamOrder: undefined,
+      previousBenchIds: undefined,
       stage: next.stage === "finalized" ? "finalized" : "starters",
     });
     pick("");
@@ -159,6 +164,7 @@ export function Results({
       confirmAction(
         "A locked team can be edited manually, but it will no longer stay intact. Continue?",
         () => applyMove(i, other),
+        "Move player",
       );
       return;
     }
@@ -168,7 +174,7 @@ export function Results({
     if (!moving) return;
     // Starter stage edits never change substitute membership.
     if (from >= s.teams.length || i >= s.teams.length)
-      return notice("Substitutes are ordered separately. Move players between starting teams only.");
+      return notice("Substitutes are assigned separately. Move players between starting teams only.");
     const target = all[i].players.find((p) => p.id === other);
     if (!target && from < s.teams.length && all[from].players.length === 1)
       return notice("A team needs at least one player.");
@@ -238,6 +244,7 @@ export function Results({
       confirmAction(
         "This draw contains recorded results. Reshuffling will create a new draft. Your original teams and scores will remain in history.",
         go,
+        "Reshuffle",
       );
     else go();
   }
@@ -286,11 +293,12 @@ export function Results({
       <PresentationScreen
         title={s.title || "Matchday"}
         total={all.reduce((n, t) => n + t.players.length, 0)}
-        entries={all.map((t, i) => ({
+        entries={(assigned ? s.teams : all).map((t, i) => ({
           key: i < s.teams.length ? ids[i] : "subs",
           name: t.name,
           color: t.color,
           count: t.players.length,
+          substitutes: assigned?.[i],
           captainName: t.players.find((x) => x.id === t.captain)?.name,
           locked: i < s.teams.length ? locked.includes(ids[i]) : undefined,
           isSubs: i >= s.teams.length,
@@ -301,13 +309,7 @@ export function Results({
           })),
         }))}
         readOnly={isFinal}
-        hideSave={!isFinal}
         confirmed={isFinal}
-        acceptLabel={
-          s.startersAccepted
-            ? "Continue to substitutes"
-            : "Accept starting teams"
-        }
         onAccept={isFinal ? undefined : onAcceptStarters}
         onBack={() =>
           isFinal
@@ -320,7 +322,6 @@ export function Results({
         hasUndo={!!undo}
         hasPrevious={!!previous}
         quick={!!s.quick}
-        saved={data.history.some((h) => h.id === s.id)}
         notice={
           <>
             {!isFinal && (
@@ -369,7 +370,6 @@ export function Results({
           setPartialOpen(true);
         }}
         onFixtures={() => display(true)}
-        onLockAll={() => setLocked([...ids])}
         onUnlockAll={() => setLocked([])}
         onUndo={() => {
           if (!undo) return;
@@ -380,7 +380,7 @@ export function Results({
         onCancelMove={() => pick("")}
         onPrevious={back}
         onRenameDraw={(title) => change({ ...s, title })}
-        onSaveHistory={() => save(s, true)}
+        onDone={finish}
         onClearRoster={() => setClearing(true)}
       />
       {clearing && <ClearRosterSheet close={() => setClearing(false)} />}

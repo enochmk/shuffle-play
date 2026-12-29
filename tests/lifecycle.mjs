@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
 import {
   defaults,
+  dealSubstitutes,
+  teamSubstitutes,
+  undoSubstitutes,
   allocation,
   drawStarters,
   shuffleSubstitutes,
@@ -128,4 +131,54 @@ test("finalization validation: conservation, duplicates, absent, captains", () =
   // Legacy sessions without a stage count as finalized history.
   assert.ok(isFinalized({ id: "old", teams: r.teams, bench: r.bench }));
   assert.ok(!isFinalized({ ...fin, stage: "starters" }));
+});
+
+test("nine substitutes go 3/2/2/2 and any team can receive the extra", () => {
+  const source = drawStarters(roster(41), both, n => n - 1);
+  const recipients = new Set();
+  for (let target = 0; target < 4; target++) {
+    let calls = 0;
+    const next = dealSubstitutes(source, n => {
+      calls++;
+      return calls > 8 && n === target + 1 ? 0 : n - 1;
+    });
+    const groups = teamSubstitutes(next);
+    assert.deepEqual(groups.map(g => g.length).sort(), [2, 2, 2, 3]);
+    recipients.add(groups.findIndex(g => g.length === 3));
+    assert.equal(next.teams, source.teams);
+    assert.deepEqual(new Set(groups.flat().map(p => p.id)), new Set(source.bench.map(p => p.id)));
+  }
+  assert.equal(recipients.size, 4);
+});
+
+test("substitute shuffle and undo preserve starters, duplicate names and exact assignments", () => {
+  for (const count of [1, 2, 4, 9, 17]) {
+    const source = drawStarters(roster(32 + count).map(p => ({ ...p, name: "Sam" })), both, randomInt);
+    const first = dealSubstitutes(source, n => n - 1);
+    let pick = 0;
+    const second = dealSubstitutes(first, n => pick++ === 0 ? 0 : n - 1);
+    assert.notDeepEqual(teamSubstitutes(first), teamSubstitutes(second));
+    const restored = undoSubstitutes(JSON.parse(JSON.stringify(second)));
+    assert.deepEqual(teamSubstitutes(restored), teamSubstitutes(first));
+    assert.deepEqual(restored.teams, source.teams);
+    assert.deepEqual(teamSubstitutes(finalizeSession(restored)), teamSubstitutes(first));
+    assert.equal(validateFinal(restored), "");
+  }
+});
+
+test("backup accepts legacy shared benches and preserves only valid team orders", async () => {
+  const { schema } = await import("../src/backup.ts");
+  const session = schema.shape.current.unwrap();
+  const legacy = {
+    id: "match", title: "Matchday", date: 1, config: both,
+    ...drawStarters(roster(41), both, randomInt),
+  };
+  assert.equal(session.parse(legacy).benchTeamOrder, undefined);
+  const draw = dealSubstitutes(dealSubstitutes(legacy, randomInt), randomInt);
+  const restored = session.parse(JSON.parse(JSON.stringify(draw)));
+  assert.deepEqual(teamSubstitutes(restored), teamSubstitutes(draw));
+  assert.deepEqual(teamSubstitutes(undoSubstitutes(restored)), teamSubstitutes(undoSubstitutes(draw)));
+  for (const order of [[0, 1], [0, 1, 2, 2], [0, 1, 2, 4]]) {
+    assert.equal(session.safeParse({ ...draw, benchTeamOrder: order }).success, false);
+  }
 });

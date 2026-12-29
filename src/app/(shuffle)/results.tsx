@@ -10,8 +10,7 @@ export default function Screen() {
     s = data.current;
   useEffect(() => {
     if (!s) {
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
+      router.dismissTo("/");
     } else if (!isFinalized(s)) router.replace("/starters");
   }, [router, s]);
   return s && isFinalized(s) ? <Results key={s.id} s={s} final /> : null;

@@ -10,7 +10,10 @@ async function smoke() {
     page.setDefaultTimeout(60000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    page.on("dialog", (d) => d.accept());
+    page.on("dialog", (d) => {
+      errors.push("Unexpected browser dialog: " + d.type() + ": " + d.message());
+      return d.dismiss();
+    });
     const tap = (name) => page.getByText(name, { exact: true }).first().click();
     const close = () =>
       page.getByRole("button", { name: "Close", exact: true }).last().click();
@@ -51,6 +54,13 @@ async function smoke() {
     const inputBox = await field.boundingBox();
     assert.ok(first.x + first.width < inputBox.x);
     assert.ok(second.y - first.y > first.height);
+    await tap("Reset");
+    await wait("Clear entered names?");
+    await tap("Cancel");
+    assert.ok((await field.inputValue()).endsWith("Jo"));
+    await tap("Reset");
+    await tap("Clear names");
+    assert.equal(await field.inputValue(), "");
     await field.fill("  1. Sam  \n  \n2. Alex  ");
     await page.getByLabel("Remove numbering").click();
     assert.equal(await field.inputValue(), "Sam\nAlex");
@@ -61,16 +71,38 @@ async function smoke() {
     await page.getByRole("button", { name: "Groups", exact: true }).click();
     await tap("New group");
     await page.getByPlaceholder("Group name").fill("Executive");
-    await page.getByPlaceholder("Player names", { exact: true }).fill("Pat\nJo");
+    const members = page.getByPlaceholder("Player names", { exact: true });
+    await members.fill("Pat\nPat");
     await tap("Save group");
+    await wait("Keep duplicate names?");
+    await tap("Cancel");
+    assert.equal(await members.inputValue(), "Pat\nPat");
+    await tap("Save group");
+    await wait("Keep duplicate names?");
+    await tap("Keep both");
+    await wait("Pat · Pat");
     await tap("Add 2 players");
     await field.waitFor();
-    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nJo");
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await wait("Starting players");
     await page.getByLabel("Back to home").click();
     await wait("Add players");
-    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nJo");
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat");
+    // Home duplicate confirmation: Cancel keeps the typed lines, Keep both
+    // saves the duplicate Js as separate players and opens the roster.
+    await field.fill("1. Sam\n2. Alex\nPat\nPat\nJo\nJo");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await wait("Keep duplicate names as separate players?");
+    await tap("Cancel");
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat\nJo\nJo");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await wait("Keep duplicate names as separate players?");
+    await tap("Keep both");
+    await wait("Starting players");
+    await page.getByLabel("Back to home").click();
+    await wait("Add players");
+    assert.equal(await field.inputValue(), "1. Sam\n2. Alex\nPat\nPat\nJo\nJo");
     await page
       .getByPlaceholder("Enter player names")
       .fill(Array.from({ length: 32 }, (_, i) => `${i + 1}. Player ${i + 1}`).join("\n"));
@@ -134,9 +166,11 @@ async function smoke() {
     // Generate starters only, review full team lists, then accept.
     await page.getByRole("button", { name: "Shuffle teams", exact: true }).last().click();
     await page.getByText(/Match ·/).first().waitFor();
+    // Default title gained the picked date automatically.
+    await page.getByText(/Match day - \d{2}\/\d{2}\/\d{4}/).first().waitFor();
     await page.getByText(/32 players · 4 teams · 0 subs/).first().waitFor();
-    await wait("Accept starting teams");
-    await sameRow("Clear roster", "Shuffle again", "Accept starting teams");
+    await page.getByRole("button", { name: "Next", exact: true }).last().waitFor();
+    await sameRow("Clear roster", "Shuffle again", "Next");
     assert.equal(await page.getByText("New draw", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Clear roster", exact: true }).last().click();
     await wait("Clear roster?");
@@ -161,10 +195,11 @@ async function smoke() {
     }
     await wait("Undo");
     // No substitutes in this draw: accepting finalizes straight to results.
-    await tap("Accept starting teams");
+    await page.getByRole("button", { name: "Next", exact: true }).last().click();
     await wait("✓ Teams confirmed");
     assert.equal(await page.getByText("Shuffle again").count(), 0);
     assert.equal(await page.getByText("Accept starting teams").count(), 0);
+    await sameRow("Fixtures", "Share teams", "Done");
     await snap("results");
     await tap("Fixtures");
     await tap("Record score");
@@ -173,16 +208,34 @@ async function smoke() {
     console.log("Edit, accept, read-only final and score passed");
     await tap("Share teams");
     await wait("Save PNG");
+    assert.ok(await page.getByRole("radio", { name: "Football Pitch" }).isChecked());
     await sameRow("Share PNG", "Save PNG");
     await sameRow("Export PDF", "Copy text", "Share text");
     await snap("share");
+    await tap("Add kick-off time");
+    await wait("Kick-off time");
+    await page.getByLabel("Kick-off hour", { exact: true }).fill("25");
+    assert.ok(await page.getByRole("button", { name: "Set time" }).isDisabled());
+    await page.getByLabel("Kick-off hour", { exact: true }).fill("16");
+    await page.getByLabel("Kick-off minute", { exact: true }).fill("30");
+    await tap("Set time");
+    await wait("Kick-off · 4:30PM");
     const file = page.waitForEvent("download");
     await tap("Save PNG");
     const png = await file;
     assert.equal(png.suggestedFilename(), "teams.png");
+    await wait("Saved 1 page to your downloads.");
+    await tap("Got it");
     await close();
+    await page.getByRole("button", { name: "Done", exact: true }).last().click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await wait("Who’s playing?");
+    assert.equal(await field.inputValue(), "");
     await page.reload();
-    await wait("✓ Teams confirmed");
+    await wait("Who’s playing?");
+    await page.getByText("Groups", { exact: true }).last().click();
+    await wait("Add 32 players");
+    assert.equal(await page.getByText("Add 32 players", { exact: true }).count(), 1);
     await tap("History");
     await tap("Open draw");
     await wait("✓ Teams confirmed");

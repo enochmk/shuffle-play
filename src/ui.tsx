@@ -17,7 +17,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { X, type LucideIcon } from "lucide-react-native";
+import { resolveDialog, useDialog } from "./dialogs";
+import { CircleHelp, Info, TriangleAlert, X, type LucideIcon } from "lucide-react-native";
 export const light = {
   bg: "#F4F6F3",
   card: "#ffffff",
@@ -306,6 +307,63 @@ export function Page({
     </SafeAreaView>
   );
 }
+function DialogCard({ dialog }: { dialog: NonNullable<ReturnType<typeof useDialog>> }) {
+  const c = useTheme();
+  const Icon = dialog.danger ? TriangleAlert : dialog.accept ? CircleHelp : Info;
+  return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
+      <Pressable
+        accessible={false}
+        style={{ position: "absolute", inset: 0 }}
+        onPress={() => resolveDialog(dialog)}
+      />
+      <View
+        accessibilityViewIsModal
+        style={{
+          width: "100%", maxWidth: 420, maxHeight: "90%", alignSelf: "center",
+          backgroundColor: c.card, borderRadius: 24, padding: 20, gap: 18,
+        }}
+      >
+        <Row>
+          <View style={{
+            backgroundColor: dialog.danger ? c.benchBg : c.soft,
+            borderRadius: 14, padding: 10,
+          }}>
+            <Icon size={24} color={dialog.danger ? c.benchFg : c.brand} />
+          </View>
+          <T bold flex size={20}>
+            {dialog.accept ? "Please confirm" : "ShufflePlay"}
+          </T>
+        </Row>
+        <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+          <Text accessibilityRole="alert" style={{ color: c.ink, fontSize: 17, lineHeight: 24 }}>
+            {dialog.message}
+          </Text>
+        </ScrollView>
+        <Row>
+          {!!dialog.accept && <Btn flex label="Cancel" onPress={() => resolveDialog(dialog)} />}
+          <Btn
+            flex primary danger={dialog.danger} label={dialog.label}
+            onPress={() => resolveDialog(dialog, true)}
+          />
+        </Row>
+      </View>
+    </View>
+  );
+}
+
+export function DialogHost() {
+  const dialog = useDialog();
+  if (!dialog) return null;
+  return (
+    <Modal transparent animationType="fade" onRequestClose={() => resolveDialog(dialog)}>
+      <View style={{ flex: 1, backgroundColor: "#04191099" }}>
+        <DialogCard dialog={dialog} />
+      </View>
+    </Modal>
+  );
+}
+
 export function Sheet({
   title,
   close,
@@ -313,7 +371,9 @@ export function Sheet({
   footer,
 }: Child & { title: string; close: () => void; footer?: React.ReactNode }) {
   let c = useTheme();
+  const dialog = useDialog(true);
   const dismiss = () => {
+    if (dialog) return resolveDialog(dialog);
     Keyboard.dismiss();
     close();
   };
@@ -327,13 +387,15 @@ export function Sheet({
           justifyContent: "flex-end",
         }}
       >
+        {dialog && <DialogCard dialog={dialog} />}
         <Pressable
           accessibilityLabel="Close"
-          style={{ flex: 1 }}
+          style={{ flex: 1, display: dialog ? "none" : "flex" }}
           onPress={dismiss}
         />
         <View
           style={{
+            display: dialog ? "none" : "flex",
             maxHeight: "90%",
             backgroundColor: c.bg,
             paddingHorizontal: 16,
@@ -346,6 +408,7 @@ export function Sheet({
             alignSelf: "center",
           }}
         >
+          <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: c.line, marginBottom: 8 }} />
           <Row>
             <T size={23} bold flex>
               {title}

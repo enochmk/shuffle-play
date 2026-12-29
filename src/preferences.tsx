@@ -411,7 +411,7 @@ export function DataSettings() {
           },
         };
       confirmAction("Replace all local data with this backup?", () =>
-        patch(next),
+        patch(next), "Restore", true,
       );
     } catch {
       notice(`Unable to read this ${appName} backup. Your data is unchanged.`);
@@ -446,7 +446,7 @@ export function DataSettings() {
           value={data.history.length ? String(data.history.length) : undefined}
           onPress={() =>
             confirmAction("Delete all saved draws?", () =>
-              patch({ history: [], current: null }),
+              patch({ history: [], current: null }), "Delete all", true,
             )
           }
         />
@@ -458,6 +458,7 @@ export function DataSettings() {
             confirmAction(
               "Erase rosters, groups, results and settings?",
               () => patch(initial),
+              "Reset app", true,
             )
           }
         />

@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Lock,
   Unlock,
-  Trophy,
+  Shuffle,
 } from "lucide-react-native";
 import { Page, Card, T, Btn, Row, Field, useTheme } from "./ui";
 import { Kit } from "./kit";
@@ -20,6 +20,7 @@ export type PresentationEntry = {
   captainName?: string;
   locked?: boolean;
   isSubs?: boolean;
+  substitutes?: { id: string; name: string }[];
   players?: { id: string; name: string; captain?: boolean }[];
 };
 
@@ -32,25 +33,21 @@ export function PresentationScreen({
   hasUndo,
   hasPrevious,
   quick,
-  saved,
   notice,
   onOpen,
   onShuffleAgain,
   onShare,
   onPartial,
   onFixtures,
-  onLockAll,
   onUnlockAll,
   onUndo,
   onCancelMove,
   onPrevious,
   onRenameDraw,
-  onSaveHistory,
+  onDone,
   onClearRoster,
   readOnly = false,
-  hideSave = false,
   confirmed = false,
-  acceptLabel,
   onAccept,
   onBack,
 }: {
@@ -61,26 +58,22 @@ export function PresentationScreen({
   hasUndo: boolean;
   hasPrevious: boolean;
   quick?: boolean;
-  saved: boolean;
   notice?: ReactNode;
   onOpen: (index: number) => void;
   onShuffleAgain: () => void;
   onShare: () => void;
   onPartial: () => void;
   onFixtures: () => void;
-  onLockAll: () => void;
   onUnlockAll: () => void;
   onUndo: () => void;
   onCancelMove: () => void;
   onPrevious: () => void;
   onRenameDraw: (title: string) => void;
-  onSaveHistory: () => void;
+  onDone: () => void;
   onClearRoster: () => void;
   // Final results: full lists, no editing, no reshuffle.
   readOnly?: boolean;
-  hideSave?: boolean;
   confirmed?: boolean;
-  acceptLabel?: string;
   onAccept?: () => void;
   onBack?: () => void;
 }) {
@@ -88,7 +81,6 @@ export function PresentationScreen({
   const [drawName, setDrawName] = useState(title);
   const [editing, setEditing] = useState(false);
   const teams = entries.filter((entry) => !entry.isSubs);
-  const allLocked = teams.every((team) => team.locked);
   return (
     <Page
       title={title || "Matchday"}
@@ -98,9 +90,7 @@ export function PresentationScreen({
         ) : undefined
       }
       right={
-        readOnly ? (
-          <Btn only quiet icon={Share2} label="Share teams" onPress={onShare} />
-        ) : (
+        !readOnly && (
           <Btn
             only
             quiet
@@ -114,7 +104,13 @@ export function PresentationScreen({
         )
       }
       footer={
-        readOnly ? undefined : (
+        readOnly ? (
+          <Row>
+            <Btn flex label="Fixtures" onPress={onFixtures} />
+            <Btn flex label="Share teams" onPress={onShare} />
+            <Btn flex primary label="Done" onPress={onDone} />
+          </Row>
+        ) : (
           <Row>
             <Btn flex label="Clear roster" danger onPress={onClearRoster} />
             <Btn
@@ -124,7 +120,7 @@ export function PresentationScreen({
               onPress={onShuffleAgain}
             />
             {onAccept ? (
-              <Btn flex primary label={acceptLabel ?? "Accept"} onPress={onAccept} />
+              <Btn flex primary label="Next" onPress={onAccept} />
             ) : (
               <Btn flex label="Share" icon={Share2} onPress={onShare} />
             )}
@@ -163,7 +159,7 @@ export function PresentationScreen({
         )}
         <T bold size={16}>
           {total} players · {teams.length} teams ·{" "}
-          {entries.find((e) => e.isSubs)?.count ?? 0} subs
+          {entries.reduce((n, e) => n + (e.isSubs ? e.count : e.substitutes?.length ?? 0), 0)} subs
         </T>
         {quick && (
           <T color={c.muted} size={13}>
@@ -172,37 +168,28 @@ export function PresentationScreen({
         )}
         {notice}
       </View>
-      <Row>
-        <Btn flex label="Fixtures" icon={Trophy} onPress={onFixtures} />
-        {readOnly ? (
-          <Btn flex label="Share teams" icon={Share2} onPress={onShare} />
-        ) : (
-          <Btn flex label="Partial reshuffle" onPress={onPartial} />
-        )}
-      </Row>
       {!readOnly && hasPrevious && (
         <Btn label="Previous shuffle" icon={ArrowLeft} onPress={onPrevious} />
       )}
-      <Row>
+      <Row wrap>
         <T bold size={19} flex>
           Teams
         </T>
         {!readOnly && hasUndo && <Btn label="Undo" onPress={onUndo} />}
         {movingName && <Btn label="Cancel" onPress={onCancelMove} />}
-        {!readOnly && !allLocked && !movingName && (
+        {!readOnly && !movingName && (
           <Btn
             quiet
-            only={hasUndo}
-            icon={Lock}
-            label="Lock all teams"
-            onPress={onLockAll}
+            icon={Shuffle}
+            label="Partial reshuffle"
+            onPress={onPartial}
           />
         )}
         {!readOnly && teams.some((team) => team.locked) && !movingName && (
           <Btn
             quiet
             icon={Unlock}
-            only={!allLocked || hasUndo}
+            only
             label="Unlock all teams"
             onPress={onUnlockAll}
           />
@@ -215,7 +202,7 @@ export function PresentationScreen({
       )}
       {entries.map(
         (e, i) =>
-          (e.count > 0 || !!movingName) && (
+          (e.count > 0 || !!e.substitutes?.length || !!movingName) && (
             <Pressable
               key={e.key}
               accessibilityRole={readOnly ? undefined : "button"}
@@ -240,10 +227,12 @@ export function PresentationScreen({
                   <View style={{ flex: 1, gap: 4 }}>
                     <T bold size={17} color={e.isSubs ? c.benchFg : undefined}>
                       {e.name}
-                      {e.isSubs ? " — playing order" : ""}
+                      {e.isSubs && readOnly ? " — playing order" : ""}
                     </T>
                     <T size={13} color={e.isSubs ? c.benchFg : c.muted}>
-                      {e.count} {e.count === 1 ? "player" : "players"}
+                      {e.substitutes
+                        ? e.count + " starters · " + e.substitutes.length + " subs"
+                        : e.count + (e.count === 1 ? " player" : " players")}
                       {e.captainName && " · Captain " + e.captainName}
                       {e.locked && " · Locked"}
                     </T>
@@ -251,29 +240,50 @@ export function PresentationScreen({
                   {e.locked && <Lock size={16} color={c.muted} />}
                   {!readOnly && <ChevronRight size={20} color={c.muted} />}
                 </Row>
-                {!!e.players?.length && (
-                  <View style={{ gap: 2, paddingTop: 8 }}>
-                    {e.players.map((p, j) => (
-                      <Row key={p.id}>
-                        <T size={13} color={c.muted}>
-                          {j + 1}.
-                        </T>
-                        <T flex>
-                          {p.name}
-                          {p.captain ? " ©" : ""}
-                          {e.isSubs && j === 0 ? " · Next to play" : ""}
-                        </T>
-                      </Row>
-                    ))}
-                  </View>
+                {readOnly && !e.isSubs ? (
+                  <>
+                    <PlayerGroup title="Starters" players={e.players ?? []} />
+                    {!!e.substitutes?.length && (
+                      <PlayerGroup title="Substitutes" players={e.substitutes} bench />
+                    )}
+                  </>
+                ) : (
+                  e.players?.map((p, j) => (
+                    <Row key={p.id}>
+                      <T size={13} color={c.muted}>{j + 1}.</T>
+                      <T flex>{p.name}{p.captain ? " ©" : ""}</T>
+                    </Row>
+                  ))
                 )}
               </Card>
             </Pressable>
           ),
       )}
-      {!saved && !hideSave && (
-        <Btn label="Save to history" onPress={onSaveHistory} />
-      )}
     </Page>
+  );
+}
+
+export function PlayerGroup({ title, players, bench = false }: {
+  title: string;
+  players: NonNullable<PresentationEntry["players"]>;
+  bench?: boolean;
+}) {
+  const c = useTheme();
+  const color = bench ? c.benchFg : c.starterFg;
+  return (
+    <View style={{
+      backgroundColor: bench ? c.benchBg : c.starterBg,
+      borderRadius: 12,
+      padding: 12,
+      gap: 6,
+    }}>
+      <T bold color={color}>{title} · {players.length}</T>
+      {players.map((player, index) => (
+        <Row key={player.id}>
+          <T size={13} color={color}>{index + 1}.</T>
+          <T flex color={color}>{player.name}{player.captain ? " ©" : ""}</T>
+        </Row>
+      ))}
+    </View>
   );
 }
