@@ -1,18 +1,13 @@
 import { Kit } from "./kit";
 import { appName } from "./brand";
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  Users,
-  SlidersHorizontal,
-  ArrowRight,
-  RotateCcw,
-} from "lucide-react-native";
+import { Users, ArrowRight, RotateCcw } from "lucide-react-native";
 import { ClearRosterSheet } from "./clearRoster";
 import { Page, T, Btn, Row, Field, Card, useTheme, Toggle } from "./ui";
 import { uid, useApp, confirmAction } from "./state";
-import { isFinalized, parse, plan } from "./draw";
+import { cleanEntries, editEntries, entries, isFinalized } from "./draw";
 
 function EmptyRoster() {
   return (
@@ -42,104 +37,89 @@ function EmptyRoster() {
   );
 }
 
-// Drop empty lines at the edges (common in pasted lists) so the names
-// start at the top of the field with no blank padding.
-function stripBlankEdges(text: string) {
-  const lines = text.split("\n");
-  let start = 0;
-  while (start < lines.length && !lines[start].trim()) start++;
-  let end = lines.length;
-  while (end > start && !lines[end - 1].trim()) end--;
-  return lines.slice(start, end).join("\n");
-}
-
-// Names in the field that are not already on the roster (matched by name,
-// duplicates counted separately), so a synced roster list is not re-added.
-function additionsOf(list: string[], roster: string[]) {
-  const pool = [...roster],
-    adds: string[] = [];
-  for (const nm of list) {
-    const i = pool.indexOf(nm);
-    if (i >= 0) pool.splice(i, 1);
-    else adds.push(nm);
-  }
-  return adds;
-}
-
-function SetupRow({
-  label,
-  value,
-  muted,
-}: {
-  label: string;
-  value: string;
-  muted: string;
-}) {
-  return (
-    <Row>
-      <T flex color={muted}>
-        {label}
-      </T>
-      <T bold>{value}</T>
-    </Row>
-  );
-}
-
 export function Home() {
   const { data, patch } = useApp(),
     { players, config } = data,
     c = useTheme(),
     router = useRouter();
-  const [name, input] = useState(() =>
-      players.map((player) => player.name).join("\n"),
-    ),
+  const [rows, setRows] = useState(() => entries(players)),
     [textH, setTextH] = useState(0),
     [clearing, setClearing] = useState(false),
     [removeNumbering, setRemoveNumbering] = useState(false);
-  // Auto-grow to show every line (web needs an explicit height).
-  const lines = name ? name.split("\n").length : 1,
-    fieldH = Math.max(72, textH, lines * 24 + 44);
-  const n = players.filter((player) => !player.out).length,
-    additions = additionsOf(
-      parse(name, removeNumbering),
-      players.map((player) => player.name),
-    ),
-    available = n + additions.length,
-    p = plan(available, config);
-  // Next is enabled once the roster plus any newly typed names fit the setup.
-  const canNext = !p.error && available > 0;
-  // Home stays mounted under the roster in the stack, so mirror roster
-  // changes into the field instead of leaving it empty or stale: a group
-  // load or roster edit shows here, and a clear empties it.
+  const name = rows
+    .filter((row) => row.text || !row.raw)
+    .map((row) => row.text)
+    .join("\n");
+  const { fontScale } = useWindowDimensions();
+  const lines = name.split("\n");
+  const gutter = 26 + (String(lines.length).length + 1) * 10 * fontScale;
+  const typography = {
+    fontSize: 16,
+    lineHeight: 26,
+    includeFontPadding: false,
+  };
+  let number = 0;
+  const list = cleanEntries(rows, removeNumbering).filter((row) => row.text);
   const prevPlayers = useRef(players);
   useEffect(() => {
-    if (prevPlayers.current !== players) {
-      prevPlayers.current = players;
-      input(players.map((player) => player.name).join("\n"));
-      setTextH(0);
-    }
-  }, [players]);
-  const sizes = [...new Set(p.sizes)].reverse().join("–");
-  const draft = data.current && !isFinalized(data.current) ? data.current : null;
+    const before = prevPlayers.current;
+    if (before === players) return;
+    prevPlayers.current = players;
+    // A group may be appended while Home still has unsaved lines.
+    const appended =
+      players.length > before.length &&
+      before.every((player, i) => player === players[i]);
+    setRows((current) => {
+      if (appended) {
+        return cleanEntries(
+          [...current, ...entries(players.slice(before.length))],
+          removeNumbering,
+        );
+      }
+      const byId = new Map(current.map((row) => [row.player?.id, row]));
+      return entries(players).map((row) => {
+        const old = byId.get(row.player?.id);
+        return old && old.text === row.text
+          ? { ...old, player: row.player }
+          : row;
+      });
+    });
+    setTextH(0);
+  }, [players, removeNumbering]);
+  const draft =
+    data.current && !isFinalized(data.current) ? data.current : null;
 
   function next() {
-    const list = additions;
-    if (!list.length) {
-      router.push("/roster");
-      return;
-    }
-    const seen = new Set(players.map((a) => a.name.toLowerCase()));
-    const duplicate = list.some((a) => {
-      const key = a.toLowerCase();
-      if (seen.has(key)) return true;
+    const seen = new Set<string>();
+    const duplicate = list.some(({ text, player }) => {
+      const key = text.toLowerCase();
+      const repeated = seen.has(key);
       seen.add(key);
-      return false;
+      return repeated && !player;
     });
     const apply = () => {
-      // The sync effect puts the full roster back into the field.
-      patch({
-        players: [...players, ...list.map((name) => ({ id: uid(), name }))],
-      });
+      const nextRows = list.map((row) => ({
+        ...row,
+        player: { ...(row.player ?? { id: uid() }), name: row.text },
+      }));
+      const roster = nextRows.map((row) => row.player);
+      if (
+        players.length !== roster.length ||
+        roster.some(
+          (p, i) => p.id !== players[i].id || p.name !== players[i].name,
+        )
+      ) {
+        const ids = new Set(roster.map((p) => p.id));
+        prevPlayers.current = roster;
+        setRows(nextRows);
+        patch({
+          players: roster,
+          config: {
+            ...config,
+            rules: config.rules.filter((r) => ids.has(r.a) && ids.has(r.b)),
+          },
+        });
+      }
       router.push("/roster");
     };
     if (duplicate)
@@ -186,27 +166,70 @@ export function Home() {
             </T>
           </Row>
         )}
-        <Field
-          placeholder="Enter player names"
-          accessibilityHint="Use one line per player. Names can be pasted directly."
-          autoCapitalize="words"
-          autoCorrect={false}
-          multiline
-          style={{
-            backgroundColor: c.card,
-            height: fieldH,
-            padding: 18,
-            textAlignVertical: "top",
-          }}
-          value={name}
-          onChangeText={(text) =>
-            input(text.replace(/^(?:[ \t]*\n)+/, ""))
-          }
-          onBlur={() => input(stripBlankEdges(name))}
-          onContentSizeChange={(e) =>
-            setTextH(e.nativeEvent.contentSize.height)
-          }
-        />
+        <View style={{ minHeight: Math.max(72, textH) }}>
+          <Field
+            placeholder="Enter player names"
+            accessibilityHint="Use one line per player. Names can be pasted directly."
+            autoCapitalize="words"
+            autoCorrect={false}
+            multiline
+            scrollEnabled={false}
+            style={{
+              backgroundColor: c.card,
+              position: "absolute",
+              inset: 0,
+              ...typography,
+              paddingHorizontal: 16,
+              paddingLeft: gutter,
+              paddingVertical: 16,
+              textAlignVertical: "top",
+            }}
+            value={name}
+            onChangeText={(text) =>
+              setRows((old) => editEntries(old, text, removeNumbering))
+            }
+            onBlur={() => setRows((old) => cleanEntries(old, removeNumbering))}
+            onContentSizeChange={(e) =>
+              setTextH(e.nativeEvent.contentSize.height)
+            }
+          />
+          {/* Mirror line wrapping so a long name takes only one number. */}
+          <View
+            pointerEvents="none"
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              paddingVertical: 17,
+              paddingRight: 17,
+              paddingLeft: gutter + 1,
+            }}
+          >
+            {lines.map((line, index) => (
+              <View key={index}>
+                <Text selectable={false} style={[typography, { opacity: 0 }]}>
+                  {line || " "}
+                </Text>
+                {!!line.trim() && (
+                  <Text
+                    style={{
+                      position: "absolute",
+                      left: -gutter + 6,
+                      width: gutter - 18,
+                      textAlign: "right",
+                      color: c.muted,
+                      fontVariant: ["tabular-nums"],
+                      fontSize: 14,
+                      lineHeight: 26,
+                      includeFontPadding: false,
+                    }}
+                  >
+                    {"#" + ++number}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </View>
         <Row>
           <T flex bold color={players.length ? undefined : "white"}>
             Remove numbering
@@ -214,22 +237,19 @@ export function Home() {
           <Toggle
             accessibilityLabel="Remove numbering"
             value={removeNumbering}
-            onValueChange={setRemoveNumbering}
+            onValueChange={(value) => {
+              setRemoveNumbering(value);
+              setRows((old) => cleanEntries(old, value));
+            }}
           />
         </Row>
-        {!!additions.length && (
-          <T size={13} bold color={players.length ? c.brand : "#bdfa68"}>
-            {additions.length} new{" "}
-            {additions.length === 1 ? "player" : "players"} detected
-          </T>
-        )}
         <Row>
           <Btn
             flex
             primary
             icon={ArrowRight}
             label="Next"
-            disabled={!canNext}
+            disabled={!list.length}
             onPress={next}
           />
           <Btn
@@ -238,20 +258,6 @@ export function Home() {
             onPress={() => router.navigate("/groups")}
           />
         </Row>
-        {!canNext && !!additions.length && (
-          <T size={13} color={players.length ? c.muted : "#bdfa68"}>
-            {p.minimum > available
-              ? "Add " +
-                (p.minimum - available) +
-                " more " +
-                (p.minimum - available === 1 ? "player" : "players") +
-                " for " +
-                config.count +
-                " teams of " +
-                config.size
-              : p.error}
-          </T>
-        )}
       </Card>
 
       {!!draft && (
@@ -274,79 +280,14 @@ export function Home() {
                 : "Continue draw"
             }
             onPress={() =>
-              router.push(draft.stage === "substitutes" ? "/substitutes" : "/starters")
+              router.push(
+                draft.stage === "substitutes" ? "/substitutes" : "/starters",
+              )
             }
           />
         </Card>
       )}
 
-      {!!(players.length || additions.length) && (
-        <>
-          <Card style={{ gap: 10 }}>
-            <Row>
-              <T bold size={18} flex>
-                Team setup
-              </T>
-              <Btn
-                label="Modes"
-                icon={SlidersHorizontal}
-                onPress={() => router.push("/modes")}
-              />
-            </Row>
-            <SetupRow
-              label="Team generation"
-              muted={c.muted}
-              value={data.prefs.quick ? "Quick Mode" : "Advanced"}
-            />
-            <SetupRow
-              label="Teams"
-              muted={c.muted}
-              value={String(p.count || config.count)}
-            />
-            <SetupRow
-              label="Players per team"
-              muted={c.muted}
-              value={p.sizes.length ? sizes : String(config.size)}
-            />
-            <SetupRow
-              label="Extra players"
-              muted={c.muted}
-              value={
-                config.bench
-                  ? "Bench · " + p.bench + " substitutes"
-                  : "Distribute"
-              }
-            />
-            <SetupRow label="Team names" muted={c.muted} value={config.naming} />
-          </Card>
-
-          <Card style={{ gap: 6 }}>
-            <T bold size={17}>
-              {available} {available === 1 ? "player" : "players"} available
-            </T>
-            {p.error ? (
-              <>
-                <T bold color={c.benchFg}>
-                  {p.error}
-                </T>
-                {p.minimum > available && (
-                  <T color={c.muted}>
-                    {p.minimum - available} more{" "}
-                    {p.minimum - available === 1 ? "player" : "players"} needed for{" "}
-                    {config.count} teams of {config.size}
-                  </T>
-                )}
-              </>
-            ) : (
-              <T color={c.muted}>
-                {p.count} teams × {sizes} · {available - p.bench} starters
-                {p.bench ? " · " + p.bench + " substitutes" : ""}
-              </T>
-            )}
-          </Card>
-
-        </>
-      )}
       {clearing && <ClearRosterSheet close={() => setClearing(false)} />}
     </Page>
   );
