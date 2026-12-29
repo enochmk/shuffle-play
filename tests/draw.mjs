@@ -1,47 +1,106 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import {randomInt} from 'node:crypto'
-import {parse,plan,defaults,draw,randomIndex} from '../src/draw.ts'
-const players=Array.from({length:120},(_,i)=>({name:'Alex',id:String(i)}))
-test('WhatsApp paste',()=>assert.deepEqual(parse('1. Sam\n  2) Alex \n• Jo\n\nAmy, Yaw'),['Sam','Alex','Jo','Amy','Yaw']))
-test('rejection sampling discards tail',()=>{let a=[2**32-1,7];assert.equal(randomIndex(3,()=>a.shift()),1)})
-test('examples',()=>{
-assert.deepEqual(plan(32,defaults).sizes,[8,8,8,8])
-assert.deepEqual(plan(30,defaults).sizes,[8,8,7,7])
-assert.equal(plan(35,{...defaults,mode:'Both',bench:true}).bench,3)
-assert.ok(plan(28,{...defaults,mode:'Both'}).error)
-assert.throws(()=>draw([],defaults,randomInt))
-})
-test('every attendee once, sizes respected',()=>{
-for(let n=2;n<=120;n++)for(let mode of ['Teams','Size','Both'])for(let bench of [true,false]){
-let c={...defaults,mode,bench},p=plan(n,c)
-if(p.error)continue
-let roster=players.slice(0,n),r=draw([...roster,{id:'away',name:'Test',out:true}],c,randomInt)
-assert.deepEqual(r.teams.map(t=>t.players.length),p.sizes)
-assert.deepEqual([...r.teams.flatMap(t=>t.players),...r.bench].map(p=>p.id).sort(),roster.map(p=>p.id).sort())
-assert.equal(r.bench.length,p.bench)
-}})
-test('locks, grouped players, opponents, captains and skill balance',()=>{
-let roster=players.slice(0,8).map((p,i)=>({...p,skill:i<4?5:1,lock:i===0?2:0}))
-let config={...defaults,count:2,balanced:true,captains:true,rules:[{a:'0',b:'4',together:true},{a:'0',b:'1',together:false}]}
-const {teams}=draw(roster,config,randomInt)
-assert.ok(teams[1].players.some(p=>p.id==='0'))
-assert.ok(teams[1].players.some(p=>p.id==='4'))
-assert.ok(teams[0].players.some(p=>p.id==='1'))
-assert.ok(teams.every(t=>t.players.some(p=>t.captain===p.id)))
-assert.throws(()=>draw(roster,{...config,rules:[...config.rules,{a:'0',b:'4',together:false}]},randomInt))
-})
-import {schedule,key} from '../src/games.ts'
-test('round robin has each pairing once including odd counts',()=>{
-for(let n=2;n<=17;n++){
-const c={format:'League',scores:{}},r=schedule(n,c)
-assert.equal(new Set(r.games.map(g=>[g.a,g.b].sort().join('-'))).size,n*(n-1)/2)
-for(const g of r.games)c.scores[key(g)]=g.a===0?[1,0]:[0,1]
-assert.equal(schedule(n,c).winner,0)
-}})
-test('knockout byes and advancement',()=>{
-let c={format:'Knockout',scores:{}}
-for(let i=0;i<3;i++)for(let g of schedule(5,c).games)c.scores[key(g)]=[2,1]
-assert.equal(schedule(5,c).winner,0)
-assert.equal(schedule(5,c).games.length,4)
-})
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomInt } from "node:crypto";
+import { parse, plan, defaults, draw, randomIndex } from "../src/draw.ts";
+const players = Array.from({ length: 120 }, (_, i) => ({
+  name: "Alex",
+  id: String(i),
+}));
+test("WhatsApp paste", () =>
+  assert.deepEqual(parse("1. Sam\n  2) Alex \n• Jo\n\nAmy, Yaw"), [
+    "Sam",
+    "Alex",
+    "Jo",
+    "Amy",
+    "Yaw",
+  ]));
+test("rejection sampling discards tail", () => {
+  let a = [2 ** 32 - 1, 7];
+  assert.equal(
+    randomIndex(3, () => a.shift()),
+    1,
+  );
+});
+test("examples", () => {
+  assert.deepEqual(plan(32, defaults).sizes, [8, 8, 8, 8]);
+  assert.deepEqual(plan(30, defaults).sizes, [8, 8, 7, 7]);
+  assert.equal(plan(35, { ...defaults, mode: "Both", bench: true }).bench, 3);
+  assert.ok(plan(28, { ...defaults, mode: "Both" }).error);
+  assert.throws(() => draw([], defaults, randomInt));
+});
+test("every attendee once, sizes respected", () => {
+  for (let n = 2; n <= 120; n++)
+    for (let mode of ["Teams", "Size", "Both"])
+      for (let bench of [true, false]) {
+        let c = { ...defaults, mode, bench },
+          p = plan(n, c);
+        if (p.error) continue;
+        let roster = players.slice(0, n),
+          r = draw(
+            [...roster, { id: "away", name: "Test", out: true }],
+            c,
+            randomInt,
+          );
+        assert.deepEqual(
+          r.teams.map((t) => t.players.length),
+          p.sizes,
+        );
+        assert.deepEqual(
+          [...r.teams.flatMap((t) => t.players), ...r.bench]
+            .map((p) => p.id)
+            .sort(),
+          roster.map((p) => p.id).sort(),
+        );
+        assert.equal(r.bench.length, p.bench);
+      }
+});
+test("locks, grouped players, opponents, captains and skill balance", () => {
+  let roster = players
+    .slice(0, 8)
+    .map((p, i) => ({ ...p, skill: i < 4 ? 5 : 1, lock: i === 0 ? 2 : 0 }));
+  let config = {
+    ...defaults,
+    count: 2,
+    balanced: true,
+    captains: true,
+    rules: [
+      { a: "0", b: "4", together: true },
+      { a: "0", b: "1", together: false },
+    ],
+  };
+  const { teams } = draw(roster, config, randomInt);
+  assert.ok(teams[1].players.some((p) => p.id === "0"));
+  assert.ok(teams[1].players.some((p) => p.id === "4"));
+  assert.ok(teams[0].players.some((p) => p.id === "1"));
+  assert.ok(teams.every((t) => t.players.some((p) => t.captain === p.id)));
+  assert.throws(() =>
+    draw(
+      roster,
+      {
+        ...config,
+        rules: [...config.rules, { a: "0", b: "4", together: false }],
+      },
+      randomInt,
+    ),
+  );
+});
+import { schedule, key } from "../src/games.ts";
+test("round robin has each pairing once including odd counts", () => {
+  for (let n = 2; n <= 17; n++) {
+    const c = { format: "League", scores: {} },
+      r = schedule(n, c);
+    assert.equal(
+      new Set(r.games.map((g) => [g.a, g.b].sort().join("-"))).size,
+      (n * (n - 1)) / 2,
+    );
+    for (const g of r.games) c.scores[key(g)] = g.a === 0 ? [1, 0] : [0, 1];
+    assert.equal(schedule(n, c).winner, 0);
+  }
+});
+test("knockout byes and advancement", () => {
+  let c = { format: "Knockout", scores: {} };
+  for (let i = 0; i < 3; i++)
+    for (let g of schedule(5, c).games) c.scores[key(g)] = [2, 1];
+  assert.equal(schedule(5, c).winner, 0);
+  assert.equal(schedule(5, c).games.length, 4);
+});

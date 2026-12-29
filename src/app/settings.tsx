@@ -1,1 +1,1 @@
-export {Preferences as default} from '../preferences'
+export { Preferences as default } from "../preferences";
