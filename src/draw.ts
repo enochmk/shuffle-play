@@ -177,11 +177,17 @@ export function draw(
     throw Error(
       "A locked or paired player is beyond the starting places. Move them earlier in the list or remove the lock or rule.",
     );
-  let pool = mix(active.slice(0, active.length - benchCount), pick);
+  const pool = mix(active.slice(0, active.length - benchCount), pick);
   const bins =
     config.balanced || config.rules.length || pool.some((p) => p.lock)
       ? assign(pool, sizes, config)
       : null;
+  let offset = 0;
+  function take(size: number) {
+    const start = offset;
+    offset += size;
+    return pool.slice(start, offset);
+  }
   const teams: Team[] = sizes.map((s, i) => ({
     name:
       config.naming === "Letters" && i < 26
@@ -190,7 +196,7 @@ export function draw(
           (config.naming === "Colours" && labels[i]) ||
           "Team " + (i + 1),
     color: colors[i % colors.length],
-    players: bins?.[i] ?? pool.splice(0, s),
+    players: bins?.[i] ?? take(s),
   }));
   if (config.captains)
     for (const t of teams) t.captain = t.players[pick(t.players.length)].id;
@@ -342,6 +348,19 @@ function assign(pool: Player[], sizes: number[], c: Config) {
         g.filter((p) => apart.has(p.id)).length * 100 +
         (c.balanced ? rating(g) : 0);
   groups.sort((a, b) => weight(b) - weight(a));
+  // Keep team totals in sync with placement and backtracking.
+  const totals = sizes.map(() => 0);
+  const positions = sizes.map(() => new Map<string, number>());
+  function adjust(i: number, group: Player[], delta: number) {
+    if (!c.balanced) return;
+    for (const p of group) {
+      totals[i] += delta * (p.skill ?? 3);
+      if (p.position) {
+        const counts = positions[i];
+        counts.set(p.position, (counts.get(p.position) ?? 0) + delta);
+      }
+    }
+  }
   let tries = 0;
   function place(k: number): boolean {
     if (k === groups.length) return true;
@@ -349,29 +368,33 @@ function assign(pool: Player[], sizes: number[], c: Config) {
       throw Error("Search limit reached. Try fewer restrictions.");
     const g = groups[k];
     const cost = (i: number) =>
-      !c.balanced
-        ? 0
-        : rating(bins[i]) / sizes[i] +
-          g.reduce(
-            (s, p) =>
-              s +
-              (p.position
-                ? bins[i].filter((q) => q.position === p.position).length * 5
-                : 0),
-            0,
-          );
+      totals[i] / sizes[i] +
+      g.reduce(
+        (s, p) =>
+          s +
+          (p.position
+            ? (positions[i].get(p.position) ?? 0) * 5
+            : 0),
+        0,
+      );
     const choices = bins
       .map((_, i) => i)
       .filter(
         (i) =>
           bins[i].length + g.length <= sizes[i] &&
           g.every((p) => !p.lock || p.lock === i + 1) &&
-          !conflicts(g, bins[i]),
+          (!apart.size || !conflicts(g, bins[i])),
       );
-    choices.sort((a, b) => cost(a) - cost(b));
+    if (c.balanced && choices.length > 1) {
+      const costs: number[] = [];
+      for (const i of choices) costs[i] = cost(i);
+      choices.sort((a, b) => costs[a] - costs[b]);
+    }
     for (const i of choices) {
       bins[i].push(...g);
+      adjust(i, g, 1);
       if (place(k + 1)) return true;
+      adjust(i, g, -1);
       bins[i].splice(-g.length);
     }
     return false;

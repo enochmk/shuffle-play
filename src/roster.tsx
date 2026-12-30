@@ -40,7 +40,7 @@ const RowPlayer = memo(function RowPlayer({
       <Btn
         quiet
         only
-        label={(a.out ? "Mark " : "Mark ") + a.name + (a.out ? " present" : " absent")}
+        label={"Mark " + a.name + (a.out ? " present" : " absent")}
         icon={a.out ? Circle : CheckCircle2}
         onPress={() => onToggle(a)}
       />
@@ -111,27 +111,32 @@ export function RosterScreen() {
     [editName, setEditName] = useState("");
   const a = allocation(players, config),
     p = a.plan;
+  const needle = query.toLowerCase();
   const match = (player: Player) =>
-    player.name.toLowerCase().includes(query.toLowerCase());
+    player.name.toLowerCase().includes(needle);
   const pad = (n: number) => String(n).padStart(2, "0");
 
+  const startEdit = useCallback((player: Player) => {
+    rename(player);
+    setEditName(player.name);
+  }, []);
   const toggle = useCallback(
     (player: Player) =>
-      patch({
+      patch(({ players }) => ({
         players: players.map((x) => (x.id === player.id ? { ...x, out: !x.out } : x)),
-      }),
-    [patch, players],
+      })),
+    [patch],
   );
   const remove = useCallback(
     (player: Player) =>
-      patch({
+      patch(({ players, config }) => ({
         players: players.filter((x) => x.id !== player.id),
         config: {
           ...config,
           rules: config.rules.filter((r) => r.a !== player.id && r.b !== player.id),
         },
-      }),
-    [config, patch, players],
+      })),
+    [patch],
   );
   const eligibleVisible = [
     ...a.starters.map((player, i) => ({ player, rank: pad(i + 1), kind: "s" as const })),
@@ -221,10 +226,7 @@ export function RosterScreen() {
             muted={c.muted}
             fg={c.ink}
             onToggle={toggle}
-            onEdit={(player) => {
-              rename(player);
-              setEditName(player.name);
-            }}
+            onEdit={startEdit}
             onRemove={remove}
           />
         ))}
@@ -247,10 +249,7 @@ export function RosterScreen() {
               muted={c.muted}
               fg={c.ink}
               onToggle={toggle}
-              onEdit={(player) => {
-                rename(player);
-                setEditName(player.name);
-              }}
+              onEdit={startEdit}
               onRemove={remove}
             />
           ))}
@@ -274,10 +273,7 @@ export function RosterScreen() {
               muted={c.muted}
               fg={c.muted}
               onToggle={toggle}
-              onEdit={(p2) => {
-                rename(p2);
-                setEditName(p2.name);
-              }}
+              onEdit={startEdit}
               onRemove={remove}
             />
           ))}
