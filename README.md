@@ -2,9 +2,9 @@
 
 Paste a roster, split it into teams and share the line-up. Run fixtures and keep scores offline on Android and iOS. No sign-in, ads or analytics.
 
-**Android testing build · 1.0.2-alpha.1 · build 3**
+**Android testing build · 1.0.4-alpha.1 · build 5**
 
-[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Screen gallery](docs/project-overview.md)
+[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.1/ShufflePlay-1.0.4-alpha.1.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.1) · [Screen gallery](docs/project-overview.md)
 
 <p>
   <a href="docs/screenshots/home-filled.png"><img width="31%" src="docs/screenshots/home-filled.png" alt="Sample names with separate row numbers"></a>

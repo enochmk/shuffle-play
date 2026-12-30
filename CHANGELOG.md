@@ -4,6 +4,10 @@ All notable changes to ShufflePlay are documented here, following
 [Keep a Changelog](https://keepachangelog.com/) and
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.4-alpha.1] — 2026-12-30
+
+Android build 5 keeps the cursor above the keyboard when adding names to a long roster or editing forms. Footer actions move with the keyboard.
+
 ## [1.0.3-alpha.1] — 2026-12-29
 
 Android alpha rebuild, version code 4. No app-code changes since
