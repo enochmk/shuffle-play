@@ -2,9 +2,9 @@
 
 Paste a roster, split it into teams and share the line-up. Run fixtures and keep scores offline on Android and iOS. No sign-in, ads or analytics.
 
-**Android ARM64 testing build · 1.0.4-alpha.2 · build 6**
+**Android ARM64 testing build · 1.0.4-alpha.3 · build 7**
 
-[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.2/ShufflePlay-1.0.4-alpha.2.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.2) · [Screen gallery](docs/project-overview.md)
+[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.3/ShufflePlay-1.0.4-alpha.3.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.3) · [Screen gallery](docs/project-overview.md)
 
 <p>
   <a href="docs/screenshots/home-filled.png"><img width="31%" src="docs/screenshots/home-filled.png" alt="Sample names with separate row numbers"></a>
@@ -16,7 +16,7 @@ These are mobile web previews with sample players. Select any image to see it at
 
 ## Install on Android
 
-1. [Download ShufflePlay 1.0.4-alpha.2](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.2/ShufflePlay-1.0.4-alpha.2.apk) on your phone.
+1. [Download ShufflePlay 1.0.4-alpha.3](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.3/ShufflePlay-1.0.4-alpha.3.apk) on your phone.
 2. Open the downloaded APK. If Android asks, allow your browser or file manager to install unknown apps, then tap **Install**.
 3. Open ShufflePlay. It works offline after installation.
 

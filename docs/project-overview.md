@@ -1,6 +1,6 @@
 # ShufflePlay screen guide
 
-[Android 1.0.2-alpha.1 · build 3](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Download APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.2-alpha.1/ShufflePlay-1.0.2-alpha.1.apk) · [Getting started](../README.md)
+[Android 1.0.4-alpha.3 · build 7](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.3) · [Download APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.3/ShufflePlay-1.0.4-alpha.3.apk) · [Getting started](../README.md)
 
 These captures use fictional players in the mobile web preview. Select a screen to enlarge it. Native keyboards, permission prompts and sharing menus depend on your device.
 

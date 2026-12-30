@@ -6,7 +6,7 @@ Give a pitch-side organiser a fair way to paste 32 names, pick four teams of eig
 
 ## Current experience
 
-[Android 1.0.2-alpha.1](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.2-alpha.1) · [Screen guide](docs/project-overview.md) · [Release checks](docs/release.md)
+[Android 1.0.4-alpha.3](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.3) · [Screen guide](docs/project-overview.md) · [Release checks](docs/release.md)
 
 Home, Groups, History and Settings are the four bottom tabs. The shuffle stack contains Home, player roster, Modes, starters, substitutes and results. Use shared theme tokens, allow larger text and respect reduced motion.
 
