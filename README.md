@@ -2,9 +2,9 @@
 
 Paste a roster, split it into teams and share the line-up. Run fixtures and keep scores offline on Android and iOS. No sign-in, ads or analytics.
 
-**Android testing build · 1.0.4-alpha.1 · build 5**
+**Android ARM64 testing build · 1.0.4-alpha.2 · build 6**
 
-[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.1/ShufflePlay-1.0.4-alpha.1.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.1) · [Screen gallery](docs/project-overview.md)
+[Download the signed APK](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.2/ShufflePlay-1.0.4-alpha.2.apk) · [Release notes](https://github.com/enochmk/shuffle-play/releases/tag/v1.0.4-alpha.2) · [Screen gallery](docs/project-overview.md)
 
 <p>
   <a href="docs/screenshots/home-filled.png"><img width="31%" src="docs/screenshots/home-filled.png" alt="Sample names with separate row numbers"></a>
@@ -16,7 +16,7 @@ These are mobile web previews with sample players. Select any image to see it at
 
 ## Run a draw
 
-1. **Enter names on Home.** Paste one name per line or add a saved group. **Remove numbering** strips copied list numbers. The row numbers stay outside the names. On mobile, forms scroll to keep the cursor above the keyboard, including when adding another line to a long roster. Confirm duplicates to keep both players. Tap **Next** to review attendance.
+1. **Enter names on Home.** Paste one name per line or add a saved group. **Remove numbering** strips copied list numbers. The row numbers stay outside the names. On mobile, drag to scroll while typing. Forms scroll to keep the cursor above the keyboard, including when adding another line to a long roster. Confirm duplicates to keep both players. Tap **Next** to review attendance.
 2. **Set up the roster.** Mark absent players, search or edit names. **Modes** sets the team count and size. With four teams of eight and 33 players, **Bench** leaves one substitute. **Distribute** makes teams of 9, 8, 8 and 8. With Bench, the first available players start and the earliest substitute fills a vacancy.
 3. **Shuffle and review.** Choose **Shuffle starters** when there are substitutes or **Shuffle teams** otherwise. Tap a team to edit its colour, rename it or swap players. The pencil edits the dated draw title. Manual changes can override draw rules.
 4. **Confirm the teams.** Tap **Next**. If there are substitutes, review their assignments, use **Shuffle** or **Undo** if needed, then tap **Accept**. With no substitutes, Next opens the confirmed teams directly.

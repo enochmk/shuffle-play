@@ -3,7 +3,7 @@
     "name": "ShufflePlay",
     "slug": "shuffleplay",
     "scheme": "shuffleplay",
-    "version": "1.0.4-alpha.1",
+    "version": "1.0.4-alpha.2",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -14,7 +14,7 @@
       }
     },
     "android": {
-      "versionCode": 5,
+      "versionCode": 6,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/foreground.png",

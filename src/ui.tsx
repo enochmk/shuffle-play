@@ -246,6 +246,15 @@ export function Field(p: TextInputProps) {
     />
   );
 }
+// Reserve real scroll space below the last field while the keyboard is open.
+// The roster and its line numbers share this scroll surface.
+const formScrollProps = {
+  mode: "layout",
+  extraKeyboardSpace: 32,
+  keyboardDismissMode: "none",
+  keyboardShouldPersistTaps: "handled",
+} as const;
+
 export function Page({
   title,
   children,
@@ -284,9 +293,8 @@ export function Page({
           </Row>
         </View>
         <KeyboardAwareScrollView
+          {...formScrollProps}
           bottomOffset={32 + (footer ? footerHeight : 0)}
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: 16,
             gap: 14,
@@ -426,10 +434,8 @@ export function Sheet({
             <Btn label="Close" only icon={X} onPress={dismiss} />
           </Row>
           <KeyboardAwareScrollView
+            {...formScrollProps}
             bottomOffset={32 + (footer ? footerHeight : 0)}
-            mode="layout"
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               gap: 16,
               paddingTop: 12,
