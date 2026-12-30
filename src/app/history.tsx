@@ -1,1 +1,1 @@
-export { History as default } from "../library";
+export { History as default } from "../history";

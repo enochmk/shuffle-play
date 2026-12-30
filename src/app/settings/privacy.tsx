@@ -1,1 +1,1 @@
-export { PrivacySettings as default } from "../../preferences";
+export { PrivacySettings as default } from "../../dataSettings";

@@ -1,1 +1,1 @@
-export { DataSettings as default } from "../../preferences";
+export { DataSettings as default } from "../../dataSettings";

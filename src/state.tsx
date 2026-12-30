@@ -130,7 +130,8 @@ function useModel() {
     }
   }, []);
   const patch = useCallback(
-    (v: Partial<Data>) => {
+    (update: Partial<Data> | ((current: Data) => Partial<Data>)) => {
+      let v = typeof update === "function" ? update(latest.current) : update;
       if (v.current === null || v.version !== undefined) setTemporary([]);
       // Changing roster or configuration invalidates an unfinished draw;
       // finalized results are independent snapshots and are kept.

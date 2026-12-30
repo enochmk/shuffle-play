@@ -1,1 +1,1 @@
-export { Groups as default } from "../library";
+export { Groups as default } from "../groups";

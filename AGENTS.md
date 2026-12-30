@@ -55,11 +55,20 @@ than claiming it passed when it was not run.
   both must keep compiling for web and native.
 - `src/backup.ts` — zod schema for exported/restored JSON.
 - `src/shareCore.ts`, `src/teamSheet.tsx`, `src/export.tsx` — share text,
-  layout/pagination, and PNG sheet rendering.
-- `src/ui.tsx` — theme (`light`/`night`), shared controls. `src/kit.tsx`,
-  `src/home.tsx`, `src/results.tsx`, `src/matches.tsx`, `src/library.tsx`,
-  `src/rules.tsx`, `src/preferences.tsx`, `src/calendar.tsx`,
-  `src/brandIcons.tsx` — feature screens/components.
+  layout/pagination, and PNG sheet rendering. Export is split into
+  `exportModel.ts` (pure blocks/competition), `exportActions.ts`
+  (capture/share hook) and `exportSections.tsx` (form sections);
+  `export.tsx` only wires state.
+- `src/ui.tsx` — barrel re-exporting `src/theme.ts` (`light`/`night`,
+  `useTheme`), `src/controls.tsx` (`T`, `Btn`, `Field`, …), `src/layout.tsx`
+  (`Page`, `Sheet`) and `src/dialogHost.tsx`. Import from `./ui` as before.
+  `src/kit.tsx`, `src/home.tsx`, `src/results.tsx` (orchestrator; pure moves
+  in `resultsModel.ts`, sheets in `partialReshuffle.tsx`), `src/matches.tsx`,
+  `src/groups.tsx` / `src/history.tsx` (re-exported by `library.tsx`),
+  `src/rules.tsx`, `src/preferences.tsx` (settings index; sub-screens in
+  `appearanceSettings.tsx`, `drawSettings.tsx`, `teamSettings.tsx`,
+  `dataSettings.tsx`, shared chrome in `settingsShared.tsx`),
+  `src/calendar.tsx`, `src/brandIcons.tsx` — feature screens/components.
 
 ## Invariants — do not break these
 
@@ -121,7 +130,7 @@ surrounding hierarchy, spacing, copy and interaction intact.
 | --- | --- | --- |
 | Standard screen or form | `home.tsx`, `modes.tsx` | `Page` header, grouped controls, prominent next action |
 | Player list or edit | `roster.tsx`, `clearRoster.tsx` | Memoized rows, stable callbacks, named actions, edit or confirmation sheet |
-| Settings | `preferences.tsx`, `app/settings/` | Local `SettingsGroup`, `SettingRow`, `ToggleRow`, `Back` and `usePrefs` patterns |
+| Settings | `preferences.tsx`, `settingsShared.tsx`, `app/settings/` | Local `SettingsGroup`, `SettingRow`, `ToggleRow`, `Back` and `usePrefs` patterns |
 | Draw and results | `results.tsx`, `presentation.tsx`, `reveal.tsx`, `substitutes.tsx` | Team colours, kit artwork, reveal, selection and stage-specific actions |
 | Shared image | `teamSheet.tsx`, `export.tsx`, `shareCore.ts` | Export design, pagination and readable names independent of app chrome |
 

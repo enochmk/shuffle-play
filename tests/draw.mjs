@@ -200,3 +200,22 @@ test("protected players stay off the bench and impossible locks fail", () => {
     ),
   );
 });
+
+test("balanced placement backtracks when two players need the same opponent", () => {
+  const roster = players.slice(0, 6).map((p, i) => ({
+    ...p,
+    skill: 5 - Math.min(i, 4),
+    position: i < 2 ? "Keeper" : "Forward",
+  }));
+  const { teams } = draw(roster, {
+    ...defaults,
+    mode: "Teams",
+    count: 2,
+    balanced: true,
+    rules: ["0", "1"].map((a) => ({ a, b: "2", together: false })),
+  }, (n) => n - 1);
+  assert.deepEqual(teams.map((team) => team.players.map((p) => p.id)), [
+    ["0", "1", "3"],
+    ["2", "4", "5"],
+  ]);
+});

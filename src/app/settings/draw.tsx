@@ -1,1 +1,1 @@
-export { DrawSettings as default } from "../../preferences";
+export { DrawSettings as default } from "../../drawSettings";

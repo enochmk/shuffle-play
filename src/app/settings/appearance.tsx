@@ -1,1 +1,1 @@
-export { AppearanceSettings as default } from "../../preferences";
+export { AppearanceSettings as default } from "../../appearanceSettings";

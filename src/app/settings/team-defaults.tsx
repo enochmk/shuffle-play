@@ -1,1 +1,1 @@
-export { TeamDefaultsSettings as default } from "../../preferences";
+export { TeamDefaultsSettings as default } from "../../teamSettings";
