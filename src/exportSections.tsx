@@ -109,8 +109,8 @@ export function TemplatePicker({ value, onChange }: {
               <LinearGradient
                 colors={TOKENS[t].bg}
                 style={{
-                  height: 64,
-                  borderRadius: 12,
+                  height: 68,
+                  borderRadius: 10,
                   borderWidth: active ? 3 : 1,
                   borderColor: active ? c.brand : c.line,
                   padding: 8,
@@ -118,11 +118,16 @@ export function TemplatePicker({ value, onChange }: {
                   justifyContent: "flex-end",
                 }}
               >
+                {active && (
+                  <View style={{ position: "absolute", top: 5, right: 5, padding: 2, borderRadius: 10, backgroundColor: c.brand }}>
+                    <Check size={14} color={c.onBrand} />
+                  </View>
+                )}
                 <View style={{ height: 5, width: "70%", borderRadius: 3, backgroundColor: TOKENS[t].ink, opacity: 0.85 }} />
                 <View style={{ height: 4, width: "92%", borderRadius: 2, backgroundColor: TOKENS[t].ink, opacity: 0.4 }} />
                 <View style={{ height: 4, width: "55%", borderRadius: 2, backgroundColor: TOKENS[t].ink, opacity: 0.4 }} />
               </LinearGradient>
-              <T size={12} bold={active} color={active ? c.brand : c.ink}>
+              <T size={13} bold={active} color={active ? c.brand : c.ink}>
                 {t}
               </T>
             </Pressable>

@@ -78,23 +78,13 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Card style={{ backgroundColor: bg, borderColor: border, gap: 6 }}>
-      <Row>
-        <View
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: fg,
-          }}
-        />
-        <T bold flex color={fg}>
-          {title}
-        </T>
-        <T bold color={fg}>
-          {count}
-        </T>
-      </Row>
+    <Card style={{ borderColor: border, gap: 4, padding: 10 }}>
+      <View style={{ backgroundColor: bg, padding: 10, borderRadius: 8 }}>
+        <Row>
+          <T bold flex color={fg}>{title}</T>
+          <T bold color={fg}>{count}</T>
+        </Row>
+      </View>
       {children}
     </Card>
   );
@@ -180,12 +170,16 @@ export function RosterScreen() {
         />
       }
     >
-      <T color={c.muted}>
+      <T bold size={17}>
         {players.length} players · {p.count || config.count} teams
         {p.error ? "" : " of " + [...new Set(p.sizes)].reverse().join("–")}
-        {" · "}
-        {a.starters.length} starting · {a.substitutes.length} {a.substitutes.length === 1 ? "substitute" : "substitutes"}
       </T>
+      <Row wrap>
+        <T size={14} bold color={c.starterFg}>{a.starters.length} starting</T>
+        <T size={14} color={c.muted}>
+          {a.substitutes.length} {a.substitutes.length === 1 ? "substitute" : "substitutes"}
+        </T>
+      </Row>
       {!!p.error && (
         <T bold color={c.benchFg}>
           {p.error}

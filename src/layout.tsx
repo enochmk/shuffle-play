@@ -5,7 +5,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { resolveDialog, useDialog } from "./dialogs";
-import { useTheme } from "./theme";
+import { pitch, useTheme } from "./theme";
 import { Btn, Row, T } from "./controls";
 import { DialogCard } from "./dialogHost";
 
@@ -42,16 +42,16 @@ export function Page({
       <View
         style={{ flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" }}
       >
-        <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>
           <Row>
             {left}
             {title === "ShufflePlay" && (
               <Image
                 source={require("../assets/icon.png")}
-                style={{ width: 42, height: 42, borderRadius: 12 }}
+                style={{ width: 38, height: 38, borderRadius: 12 }}
               />
             )}
-            <T size={left ? 24 : 28} bold flex lines={2}>
+            <T size={left ? 24 : 30} bold flex lines={2}>
               {title}
             </T>
             {right}
@@ -62,7 +62,7 @@ export function Page({
           bottomOffset={32 + (footer ? footerHeight : 0)}
           contentContainerStyle={{
             paddingHorizontal: 16,
-            gap: 14,
+            gap: 16,
             paddingBottom: 24,
           }}
         >
@@ -108,7 +108,7 @@ export function Sheet({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#04191088",
+          backgroundColor: pitch.scrim,
           justifyContent: "flex-end",
         }}
       >
@@ -126,8 +126,8 @@ export function Sheet({
             paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: Math.max(16, insets.bottom + 8),
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
             width: "100%",
             maxWidth: 720,
             alignSelf: "center",

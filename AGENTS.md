@@ -139,16 +139,16 @@ surrounding hierarchy, spacing, copy and interaction intact.
 - Use `Page` from `src/ui.tsx` for standard screens. Supply `title`, optional
   `left` (Back) and `right` actions, and `footer` for persistent actions.
   It owns safe areas, the centred 720-wide column, 16-unit side padding and
-  14-unit content gap. Avoid duplicate headers and extra outer padding.
+  16-unit content gap. Avoid duplicate headers and extra outer padding.
 - Use `Sheet` with `title` and `close` for focused edits. Both `Page` and
   `Sheet` measure their sticky footer and handle keyboard scrolling. Keep
   fields on that scroll surface. Avoid nested vertical scrollers, fixed
   bottom overlays and manual keyboard offsets. Home's line numbers must
   scroll with the multiline input.
-- Group related content in `Card` (16 padding, 12 gap, 20 radius, thin border).
+- Group related content in `Card` (16 padding, 12 gap, 14 radius, thin border).
   Use `Row` (8 gap) for aligned controls and `wrap` when space is tight.
   These values describe the primitives. Inherit them instead of copying them.
-- Use `T` for text (15 by default, `bold` for emphasis). Let `Page` size the
+- Use `T` for text (16 by default, `bold` for emphasis). Let `Page` size the
   title. Use `flex` beside actions and allow meaningful text to wrap. Keep
   labels short, sentence case and consistent with nearby actions.
 - Use `Btn primary` for the main action, default for secondary actions,

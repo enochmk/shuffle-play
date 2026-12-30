@@ -20,6 +20,15 @@ type Tok = {
   jerseys: boolean;
   footerOnDark: boolean;
 };
+const details = {
+  shadow: "#000",
+  stripe: "#ffffff08",
+  glow: "#bdfa681f",
+  highlight: "#bdfa68",
+  divider: "#e5e7eb",
+  count: "#fff",
+};
+
 export const TOKENS: Record<TemplateId, Tok> = {
   Classic: { bg: ["#f2f6f3", "#e3efe7"], ink: "#092d24", muted: "#527065", card: "#ffffff", jerseys: true, footerOnDark: false },
   "Football Pitch": { bg: ["#0b7a4b", "#065c37"], ink: "#ffffff", muted: "#cdeeda", card: "#04301fbb", jerseys: false, footerOnDark: true },
@@ -123,7 +132,7 @@ export const TeamSheet = memo(function TeamSheet({
       {!background && template === "Football Pitch" && (
         <View style={{ position: "absolute", inset: 0, flexDirection: "row" }}>
           {Array.from({ length: 8 }, (_, i) => (
-            <View key={i} style={{ flex: 1, backgroundColor: i % 2 ? "#ffffff08" : "transparent" }} />
+            <View key={i} style={{ flex: 1, backgroundColor: i % 2 ? details.stripe : "transparent" }} />
           ))}
         </View>
       )}
@@ -138,7 +147,7 @@ export const TeamSheet = memo(function TeamSheet({
             top: -h * 0.12,
             width: w * 0.55,
             height: h * 0.5,
-            backgroundColor: "#bdfa681f",
+            backgroundColor: details.glow,
             transform: [{ rotate: "24deg" }],
           }}
         />
@@ -163,11 +172,11 @@ export const TeamSheet = memo(function TeamSheet({
             {title || "Matchday"}
           </Text>
           {meta.map((m) => (
-            <Text key={m} style={{ color: poster ? "#bdfa68" : muted, fontSize: font * 0.95, fontWeight: "700" }}>
+            <Text key={m} style={{ color: poster ? details.highlight : muted, fontSize: font * 0.95, fontWeight: "700" }}>
               {m}
             </Text>
           ))}
-          {poster && <View style={{ height: 6, width: w * 0.22, backgroundColor: "#bdfa68", borderRadius: 3, marginTop: font * 0.2 }} />}
+          {poster && <View style={{ height: 6, width: w * 0.22, backgroundColor: details.highlight, borderRadius: 3, marginTop: font * 0.2 }} />}
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: Math.round(w * 0.015) }}>
           {page.blocks.map((b, i) => (
@@ -185,9 +194,9 @@ export const TeamSheet = memo(function TeamSheet({
                 paddingBottom: minimal ? font * 0.4 : font * 0.55,
                 marginBottom: minimal ? font * 0.45 : 0,
                 borderBottomWidth: minimal ? 1 : undefined,
-                borderBottomColor: minimal ? "#e5e7eb" : undefined,
+                borderBottomColor: minimal ? details.divider : undefined,
                 gap: font * 0.22,
-                shadowColor: template === "Neon" ? b.color : "#000",
+                shadowColor: template === "Neon" ? b.color : details.shadow,
                 shadowOpacity: template === "Neon" ? 0.55 : minimal ? 0 : 0.12,
                 shadowRadius: template === "Neon" ? 16 : 8,
                 shadowOffset: { width: 0, height: 3 },
@@ -200,7 +209,7 @@ export const TeamSheet = memo(function TeamSheet({
                   {b.continued ? " (cont.)" : ""}
                 </Text>
                 <View style={{ backgroundColor: b.color, borderRadius: font * 0.5, paddingHorizontal: font * 0.4, paddingVertical: font * 0.1 }}>
-                  <Text style={{ color: "#fff", fontSize: font * 0.72, fontWeight: "800" }}>{b.lines.length}</Text>
+                  <Text style={{ color: details.count, fontSize: font * 0.72, fontWeight: "800" }}>{b.lines.length}</Text>
                 </View>
               </View>
               {b.lines.map((l, j) => (

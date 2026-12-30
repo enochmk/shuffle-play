@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import { memo, useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import { Star, Trash2, History as HistoryIcon } from "lucide-react-native";
@@ -47,10 +48,11 @@ const HistoryCard = memo(function HistoryCard({
           ? "Match · " + formatMatchDate(h.matchDate)
           : new Date(h.date).toLocaleString()}
       </T>
-      <T>
-        {h.teams.length} teams · {h.teams.flatMap((t) => t.players).length}{" "}
-        playing · {h.bench.length} subs
-      </T>
+      <Row wrap>
+        <T bold>{h.teams.length} teams</T>
+        <T color={muted}>{h.teams.flatMap((t) => t.players).length} playing</T>
+        <T color={muted}>{h.bench.length} subs</T>
+      </Row>
       <Row>
         <Btn flex label="Reuse roster" onPress={() => onReuse(h)} />
         <Btn flex primary label="Open draw" onPress={() => onOpen(h)} />
@@ -147,14 +149,14 @@ export function History() {
         />
       </Row>
       {!results.length && (
-        <Card>
+        <View style={{ paddingVertical: 32, alignItems: "center", gap: 12 }}>
           <HistoryIcon size={28} color={c.brand} />
           <T bold size={18}>
             {history.length
               ? "No matching draws"
               : "Your saved draws will appear here"}
           </T>
-        </Card>
+        </View>
       )}
       {results.map((h) => (
         <HistoryCard

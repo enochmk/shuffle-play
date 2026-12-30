@@ -1,4 +1,4 @@
-import Constants from "expo-constants";
+import { appName, appVersion } from "../brand";
 import { Image, View, Linking, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -33,45 +33,29 @@ export default function About() {
         />
       }
     >
-      <Card
-        style={{
-          backgroundColor: "#073c31",
-          alignItems: "center",
-          padding: 20,
-          borderWidth: 0,
-        }}
-      >
-        <Image
-          source={require("../../assets/enoch.jpg")}
-          accessibilityLabel="Enoch Klufio"
-          style={{
-            width: 124,
-            height: 124,
-            borderRadius: 62,
-            borderWidth: 3,
-            borderColor: "#bdfa68",
-          }}
-        />
-        <T bold size={26} color="white">
-          Enoch Klufio
+      <View style={{ gap: 16, paddingVertical: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <Image
+            source={require("../../assets/enoch.jpg")}
+            accessibilityLabel="Enoch Klufio"
+            style={{ width: 88, height: 88, borderRadius: 44 }}
+          />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T bold size={24}>Enoch Klufio</T>
+            <T color={c.brand} bold>Creator of ShufflePlay</T>
+            <T color={c.muted} size={14}>Accra, Ghana</T>
+          </View>
+        </View>
+        <T>
+          I’m a software developer and a sports fan. I built ShufflePlay for
+          friendly games because I’d rather spend the time playing than
+          debating who’s on which team.
         </T>
-        <T color="#bdfa68" bold>
-          Creator of ShufflePlay · Accra, Ghana
+        <T>
+          My hope is that a fair draw makes it easier to get everyone together
+          for a game.
         </T>
-        <T color="white">
-          I&apos;m a software developer and sports enthusiast who enjoys building
-          practical apps that solve everyday problems.
-        </T>
-        <T color="white">
-          I created ShufflePlay to make organizing friendly games easier,
-          fairer, and more enjoyable. The idea is simple — spend less time
-          debating teams and more time playing.
-        </T>
-        <T color="white">
-          Through ShufflePlay, I hope to bring people together through sport,
-          one great game at a time.
-        </T>
-      </Card>
+      </View>
       <T bold size={20}>
         Get in touch
       </T>
@@ -103,7 +87,7 @@ export default function About() {
           </Pressable>
         ))}
       </Card>
-      <T color={c.muted}>ShufflePlay {Constants.expoConfig?.version}</T>
+      <T color={c.muted}>{appName} {appVersion}</T>
     </Page>
   );
 }

@@ -42,7 +42,7 @@ const PlayerRow = memo(function PlayerRow({
         </T>
         <T flex>
           {p.name}
-          {captain ? " ©" : ""}
+          {captain ? " (C)" : ""}
         </T>
       </Row>
     </Pressable>

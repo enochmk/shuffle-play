@@ -180,7 +180,7 @@ export function PresentationScreen({
           onClose={() => setEditing(false)}
         />
       )}
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 4, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: c.brand }}>
         {confirmed && (
           <T bold color={c.starterFg}>
             ✓ Teams confirmed
@@ -192,7 +192,7 @@ export function PresentationScreen({
         </T>
         {quick && (
           <T color={c.muted} size={13}>
-            Quick Mode · Random draw
+            Random draw in Quick Mode
           </T>
         )}
         {notice}

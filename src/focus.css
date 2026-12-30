@@ -1,0 +1,16 @@
+/* Hallmark | ShufflePlay | app | custom | keyboard navigation */
+/* A two-tone ring stays visible against both pitch and paper surfaces. */
+:root {
+  --focus-inner: #ffffff;
+  --focus-outer: #218363;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-outer) !important;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--focus-inner) !important;
+}
+
+[role="button"]:active {
+  opacity: 0.78;
+}

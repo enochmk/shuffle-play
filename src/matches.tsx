@@ -230,12 +230,12 @@ export function Matches({ s, close }: { s: Session; close: () => void }) {
               </T>
               {[t.played, t.gd, t.points].map((value, i) => (
                 <View key={i} style={{ width: 42, alignItems: "center" }}>
-                  <T bold={i === 2}>{value}</T>
+                  <T size={i === 2 ? 17 : 15} bold={i === 2}>{value}</T>
                 </View>
               ))}
             </Row>
           ))}
-          <T size={12}>Played · Goal difference · Points</T>
+          <T size={13}>P = Played, GD = Goal difference, Pts = Points</T>
         </Card>
       )}
       {pages > 1 && (

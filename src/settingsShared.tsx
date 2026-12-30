@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
-import { T, Row, Card, Btn, useTheme, Toggle } from "./ui";
+import { T, Row, Btn, useTheme, Toggle } from "./ui";
 import { useApp } from "./state";
 
 export type Prefs = ReturnType<typeof useApp>["data"]["prefs"];
@@ -26,10 +26,10 @@ export function SettingsGroup({ title, children }: {
   const c = useTheme();
   return (
     <View style={{ gap: 8 }}>
-      {title && <T size={13} bold color={c.muted}>{title}</T>}
-      <Card style={{ gap: 0, padding: 0, overflow: "hidden" }}>
+      {title && <T size={18} bold color={c.ink}>{title}</T>}
+      <View>
         {children}
-      </Card>
+      </View>
     </View>
   );
 }
@@ -52,15 +52,15 @@ export function SettingRow({
   first?: boolean;
 }) {
   const c = useTheme();
-  const color = danger ? (c.dark ? "#ffa79a" : "#b33228") : c.brand;
+  const { width, fontScale } = useWindowDimensions();
+  const inline = width / fontScale >= 600 && !right;
+  const color = danger ? c.danger : c.brand;
   const body = (
     <Row>
       {Icon && (
         <View style={{
-          width: 38,
-          height: 38,
-          borderRadius: 12,
-          backgroundColor: danger ? color + "16" : c.soft,
+          width: 28,
+          height: 32,
           alignItems: "center",
           justifyContent: "center",
           marginRight: 4,
@@ -68,17 +68,19 @@ export function SettingRow({
           <Icon size={20} color={color} />
         </View>
       )}
-      <View style={{ flex: 1, gap: 3 }}>
-        <T bold color={danger ? color : c.ink}>{label}</T>
-        {value && <T size={13} color={c.muted}>{value}</T>}
+      <View style={{ flex: 1, gap: 4, ...(inline && {
+        flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+      }) }}>
+        <T bold flex={inline} color={danger ? color : c.ink}>{label}</T>
+        {value && <T size={14} color={c.muted}>{value}</T>}
       </View>
       {right ??
         (onPress ? <ChevronRight size={18} color={c.muted} /> : null)}
     </Row>
   );
   const style = {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 2,
+    paddingVertical: inline ? 9 : 12,
     borderTopWidth: first ? 0 : 1,
     borderColor: c.line,
   } as const;

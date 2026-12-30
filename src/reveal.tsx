@@ -1,3 +1,4 @@
+import { pitch } from "./theme";
 import { Deal } from "./kit";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -35,12 +36,12 @@ export function Reveal({
     <Page title="Drawing teams" footer={<Btn label="Skip" onPress={done} />}>
       <Card
         style={{
-          backgroundColor: "#073c31",
+          backgroundColor: pitch.green,
           alignItems: "center",
           paddingVertical: 38,
         }}
       >
-        <T color="#bdfa68" bold>
+        <T color={pitch.lime} bold>
           {subsPhase
             ? substitutes + (substitutes === 1 ? " SUBSTITUTE" : " SUBSTITUTES")
             : teams.length + " TEAMS"}

@@ -1,3 +1,4 @@
+import "../focus.css";
 import { useMemo } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Tabs } from "expo-router";

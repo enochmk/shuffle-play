@@ -301,7 +301,7 @@ export function Results({
           <>
             {!isFinal && (
               <T color={c.muted} size={13}>
-                ● Starters ○ Bench ○ Final
+                {s.bench.length ? "Review starters before assigning substitutes" : "Review starters before confirming teams"}
               </T>
             )}
             {s.matchDate && (

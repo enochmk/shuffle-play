@@ -2,7 +2,7 @@ import { Platform, View, Text, ScrollView, Pressable, Modal } from "react-native
 import { useReducedMotion } from "react-native-reanimated";
 import { CircleHelp, Info, TriangleAlert } from "lucide-react-native";
 import { resolveDialog, useDialog } from "./dialogs";
-import { useTheme } from "./theme";
+import { pitch, useTheme } from "./theme";
 import { Btn, Row, T } from "./controls";
 
 export function DialogCard({ dialog }: { dialog: NonNullable<ReturnType<typeof useDialog>> }) {
@@ -19,7 +19,7 @@ export function DialogCard({ dialog }: { dialog: NonNullable<ReturnType<typeof u
         accessibilityViewIsModal
         style={{
           width: "100%", maxWidth: 420, maxHeight: "90%", alignSelf: "center",
-          backgroundColor: c.card, borderRadius: 24, padding: 20, gap: 18,
+          backgroundColor: c.card, borderRadius: 18, padding: 20, gap: 18,
         }}
       >
         <Row>
@@ -57,7 +57,7 @@ export function DialogHost() {
   if (!dialog) return null;
   return (
     <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => resolveDialog(dialog)}>
-      <View style={{ flex: 1, backgroundColor: "#04191099" }}>
+      <View style={{ flex: 1, backgroundColor: pitch.scrim }}>
         <DialogCard dialog={dialog} />
       </View>
     </Modal>

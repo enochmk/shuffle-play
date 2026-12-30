@@ -127,7 +127,7 @@ export function SubstitutesScreen() {
           </T>
         </Row>
         <T color={c.muted}>
-          {bench.length} {bench.length === 1 ? "substitute" : "substitutes"} · {s.teams.length} teams.
+          {bench.length} {bench.length === 1 ? "substitute" : "substitutes"} across {s.teams.length} teams.
           {" "}Shuffle changes substitutes only.
         </T>
       </Card>

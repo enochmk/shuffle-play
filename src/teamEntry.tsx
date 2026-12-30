@@ -13,16 +13,16 @@ export function PlayerGroup({ title, players, bench = false }: {
   const color = bench ? c.benchFg : c.starterFg;
   return (
     <View style={{
-      backgroundColor: bench ? c.benchBg : c.starterBg,
-      borderRadius: 12,
-      padding: 12,
+      borderTopColor: c.line,
+      borderTopWidth: 1,
+      paddingTop: 12,
       gap: 6,
     }}>
-      <T bold color={color}>{title} · {players.length}</T>
+      <Row><T flex bold color={color}>{title}</T><T bold color={color}>{players.length}</T></Row>
       {players.map((player, index) => (
         <Row key={player.id}>
           <T size={13} color={color}>{index + 1}.</T>
-          <T flex color={color}>{player.name}{player.captain ? " ©" : ""}</T>
+          <T flex>{player.name}{player.captain ? " (C)" : ""}</T>
         </Row>
       ))}
     </View>
@@ -60,16 +60,16 @@ export function TeamEntryCard({ entry, readOnly, moving, onOpen }: {
         <Row>
           <Kit color={e.color} size={44} />
           <View style={{ flex: 1, gap: 4 }}>
-            <T bold size={17} color={e.isSubs ? c.benchFg : undefined}>
+            <T bold size={19} color={e.isSubs ? c.benchFg : undefined}>
               {e.name}
-              {e.isSubs && readOnly ? " — playing order" : ""}
+              {e.isSubs && readOnly ? " (playing order)" : ""}
             </T>
             <T size={13} color={e.isSubs ? c.benchFg : c.muted}>
               {e.substitutes
-                ? e.count + " starters · " + e.substitutes.length + (e.substitutes.length === 1 ? " sub" : " subs")
+                ? e.count + " starters, " + e.substitutes.length + (e.substitutes.length === 1 ? " sub" : " subs")
                 : e.count + (e.count === 1 ? " player" : " players")}
-              {e.captainName && " · Captain " + e.captainName}
-              {e.locked && " · Locked"}
+              {e.captainName && "\nCaptain " + e.captainName}
+              {e.locked && " (locked)"}
             </T>
           </View>
           {e.locked && <Lock size={16} color={c.muted} />}
@@ -86,7 +86,7 @@ export function TeamEntryCard({ entry, readOnly, moving, onOpen }: {
           e.players?.map((p, j) => (
             <Row key={p.id}>
               <T size={13} color={c.muted}>{j + 1}.</T>
-              <T flex>{p.name}{p.captain ? " ©" : ""}</T>
+              <T flex>{p.name}{p.captain ? " (C)" : ""}</T>
             </Row>
           ))
         )}

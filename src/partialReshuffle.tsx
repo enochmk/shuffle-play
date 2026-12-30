@@ -18,18 +18,19 @@ export function ReshuffleSummaryCard({ summary, onDismiss, onViewChanges, onUndo
         </T>
         <Btn label="Dismiss" quiet onPress={onDismiss} />
       </Row>
-      <T>
-        Teams reshuffled {summary.teamsReshuffled} · Teams unchanged{" "}
-        {summary.teamsUnchanged}
-      </T>
-      <T>
-        Players moved {summary.playersMoved} · Players retained{" "}
-        {summary.playersRetained}
-      </T>
-      <T>
-        Captains preserved {summary.captainsPreserved} · Substitutes
-        changed {summary.substitutesChanged}
-      </T>
+      {[
+        ["Teams reshuffled", summary.teamsReshuffled],
+        ["Teams unchanged", summary.teamsUnchanged],
+        ["Players moved", summary.playersMoved],
+        ["Players retained", summary.playersRetained],
+        ["Captains preserved", summary.captainsPreserved],
+        ["Substitutes changed", summary.substitutesChanged],
+      ].map(([label, count]) => (
+        <Row key={label}>
+          <T flex>{label}</T>
+          <T bold>{count}</T>
+        </Row>
+      ))}
       <Row>
         <Btn label="View changes" onPress={onViewChanges} />
         <Btn label="Undo" icon={Undo2} onPress={onUndo} />
@@ -146,13 +147,13 @@ export function PartialReshuffleSheet(props: {
         )}
       </Card>
       <T bold>
-        {selectedIds.length} teams selected ·{" "}
+        {selectedIds.length} teams selected{"\n"}
         {selectedIds.reduce(
           (n2, id) =>
             n2 + (s.teams[ids.indexOf(id)]?.players.length ?? 0),
           0,
         ) + (props.includeSubs ? s.bench.length : 0)}{" "}
-        players will be reshuffled · {s.teams.length - selectedIds.length}{" "}
+        players will be reshuffled{"\n"}{s.teams.length - selectedIds.length}{" "}
         teams will remain unchanged
       </T>
       {!!props.partialMessage && <T color={c.brand}>{props.partialMessage}</T>}

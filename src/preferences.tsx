@@ -30,7 +30,7 @@ export function Preferences() {
           first
           icon={SunMoon}
           label="Appearance"
-          value={p.theme + " · " + p.accent}
+          value={p.theme + ", " + p.accent}
           onPress={() => router.push("/settings/appearance")}
         />
         <SettingRow

@@ -451,7 +451,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     <Context.Provider value={model}>
       <Theme.Provider value={theme}>
         {model.failure && (
-          <Text style={{ backgroundColor: "#ffc" }}>
+          <Text style={{ backgroundColor: theme.benchBg, color: theme.benchFg, padding: 12 }}>
             Storage full. Changes are temporary.
           </Text>
         )}

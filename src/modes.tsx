@@ -91,19 +91,19 @@ export function ModesScreen() {
             </T>
             <T size={13} color={c.muted}>
               {available} {available === 1 ? "player" : "players"} available
-              {config.mode === "Both" && " · " + places + " places"}
-              {p.bench > 0 && " · " + p.bench + " subs"}
+              {config.mode === "Both" && ", " + places + " places"}
+              {p.bench > 0 && ", " + p.bench + " subs"}
               {!config.bench &&
                 config.mode === "Both" &&
                 p.extra > 0 &&
-                " · " + p.extra + " extra"}
+                ", " + p.extra + " extra"}
             </T>
           </View>
           <Btn primary label="Done" onPress={close} />
         </Row>
       }
     >
-      <Card>
+      <View style={{ paddingVertical: 4 }}>
         <Row>
           <Shuffle size={20} color={c.brand} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -112,8 +112,8 @@ export function ModesScreen() {
             </T>
             <T size={13} color={c.muted}>
               {prefs.quick
-                ? "Random teams without player rules."
-                : "Player rules and event details enabled."}
+                ? "Shuffle at random without player rules."
+                : "Set player rules and match details."}
             </T>
           </View>
           <Toggle
@@ -122,7 +122,7 @@ export function ModesScreen() {
             onValueChange={(quick) => patch({ prefs: { ...prefs, quick } })}
           />
         </Row>
-      </Card>
+      </View>
       <Card>
         <Setup config={config} set={(config) => patch({ config })} />
       </Card>

@@ -17,7 +17,7 @@ import { useTheme } from "./theme";
 type Child = { children?: React.ReactNode };
 export function T({
   children,
-  size = 15,
+  size = 16,
   bold = false,
   color,
   flex = false,
@@ -37,6 +37,7 @@ export function T({
       style={{
         color: color || c.ink,
         fontSize: size,
+        lineHeight: Math.ceil(size * (size >= 20 ? 1.18 : 1.38)),
         fontWeight: bold ? "700" : "400",
         letterSpacing: size > 22 ? -1 : 0,
         flex: flex ? 1 : undefined,
@@ -69,7 +70,7 @@ export function Card({ children, style }: Child & { style?: ViewStyle }) {
         backgroundColor: c.card,
         padding: 16,
         gap: 12,
-        borderRadius: 20,
+        borderRadius: 14,
         borderColor: c.line,
         borderWidth: 1,
         ...style,
@@ -103,13 +104,11 @@ export function Btn({
   flex?: boolean;
 }) {
   let c = useTheme(),
-    destructive = c.dark ? "#ffa79a" : "#b33228",
+    destructive = c.danger,
     color = danger && !primary
       ? destructive
       : primary
-        ? c.dark
-          ? "#09231c"
-          : "white"
+        ? c.onBrand
         : c.brand;
   return (
     <Pressable
@@ -126,7 +125,7 @@ export function Btn({
         minWidth: 44,
         paddingHorizontal: only ? 4 : quiet ? 6 : flex ? 8 : 12,
         paddingVertical: 6,
-        borderRadius: 14,
+        borderRadius: 11,
         backgroundColor: primary
           ? danger ? destructive : c.brand
           : quiet ? "transparent" : c.soft,
@@ -189,8 +188,8 @@ export function Field(p: TextInputProps) {
           padding: 14,
           paddingHorizontal: 16,
           borderWidth: 1,
-          borderColor: c.line,
-          borderRadius: 14,
+          borderColor: c.fieldEdge,
+          borderRadius: 11,
           backgroundColor: c.card,
           color: c.ink,
           fontSize: 16,

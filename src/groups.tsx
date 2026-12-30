@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Trash2, Copy, Pencil, Users, Plus } from "lucide-react-native";
+import { View } from "react-native";
 import { Page, Card, T, Btn, Sheet, Field, Row, useTheme } from "./ui";
 import { useApp, uid, confirmAction } from "./state";
 import { parse } from "./draw";
@@ -56,15 +57,15 @@ export function Groups() {
         />
       )}
       {!groups.length && (
-        <Card>
+        <View style={{ paddingVertical: 24, gap: 12 }}>
           <Users size={28} color={c.brand} />
           <T bold size={19}>
             Your regulars
           </T>
           <T color={c.muted}>
-            Save a squad once. On matchday, load it and tap anyone sitting out.
+            Save a squad here, then load it on matchday and uncheck anyone sitting out.
           </T>
-        </Card>
+        </View>
       )}
       {groups.map((g) => (
         <Card key={g.id}>
@@ -135,7 +136,7 @@ export function Groups() {
         <Sheet title="Group details" close={() => edit("")}>
           <T bold>Group name</T>
           <Field placeholder="Group name" value={name} onChangeText={rename} />
-          <T bold>{names.length} members · one per line</T>
+          <T bold>{names.length} members, one per line</T>
           <Field
             multiline
             placeholder="Player names"

@@ -1,3 +1,4 @@
+import { pitch } from "./theme";
 import { Kit } from "./kit";
 import { appName } from "./brand";
 import { useEffect, useRef, useState } from "react";
@@ -10,15 +11,16 @@ import { uid, useApp, confirmAction } from "./state";
 import { cleanEntries, editEntries, entries, isFinalized } from "./draw";
 
 function EmptyRoster() {
+  const c = useTheme();
   return (
-    <View style={{ backgroundColor: "#073c31", borderRadius: 18, padding: 16 }}>
+    <View style={{ paddingVertical: 8 }}>
       <Row>
         <View style={{ flex: 1, gap: 4 }}>
-          <T bold size={21} color="white">
+          <T bold size={25}>
             Who’s playing?
           </T>
-          <T size={14} color="#c4dfd5">
-            One name per line
+          <T size={14} color={c.muted}>
+            Type or paste one name per line
           </T>
         </View>
         <View
@@ -26,13 +28,13 @@ function EmptyRoster() {
           style={{ flexDirection: "row", alignItems: "center" }}
         >
           <View style={{ marginRight: -18, transform: [{ rotate: "-20deg" }] }}>
-            <Kit size={44} color="#62ccff" />
+            <Kit size={50} color={pitch.sky} />
           </View>
           <View style={{ zIndex: 1, marginTop: -8 }}>
-            <Kit size={54} color="#bdfa68" />
+            <Kit size={62} color={pitch.lime} />
           </View>
           <View style={{ marginLeft: -18, transform: [{ rotate: "20deg" }] }}>
-            <Kit size={44} color="#ff924d" />
+            <Kit size={50} color={pitch.orange} />
           </View>
         </View>
       </Row>
@@ -43,19 +45,19 @@ function EmptyRoster() {
 const guide = [
   [
     "Add players",
-    "Type or paste one name per line. Turn on Remove numbering to strip list numbers. Groups adds saved players to your list.",
+    "Paste one name per line or choose a saved group. Use Remove numbering for numbered lists.",
   ],
   [
     "Check the roster",
-    "Tap Next. Mark anyone sitting out by tapping their checkmark. Go back to Home to add more names.",
+    "Tap Next, then uncheck anyone sitting out. Return Home to add names.",
   ],
   [
     "Set up teams",
-    "Open Modes beside search to choose the number of teams and players per team. Put extras on the bench or distribute them across teams.",
+    "In Modes, choose team sizes. Bench keeps extra players as substitutes. Distribute fits everyone into teams.",
   ],
   [
     "Shuffle and share",
-    "Shuffle the teams, make any swaps, then tap Next. Review each team’s substitutes and tap Accept. Share the team sheet or run fixtures. Tap Done to save the roster and result and start again.",
+    "Make swaps before tapping Next. If there are substitutes, review them and tap Accept. Share teams or start fixtures. Done saves the draw.",
   ],
 ];
 
@@ -106,7 +108,7 @@ export function Home() {
     .filter((row) => row.text || !row.raw)
     .map((row) => row.text)
     .join("\n");
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const showIcons = (width - 32) / fontScale >= 336;
   const lines = name.split("\n");
   const inset = 10;
@@ -188,6 +190,54 @@ export function Home() {
   return (
     <Page
       title={appName}
+      footer={
+        <>
+          <Row wrap>
+            <T bold flex>{list.length} {list.length === 1 ? "player" : "players"}</T>
+            <T color={c.muted} size={14}>Remove numbering</T>
+            <Toggle
+              accessibilityLabel="Remove numbering"
+              value={removeNumbering}
+              onValueChange={(value) => {
+                setRemoveNumbering(value);
+                setRows((old) => cleanEntries(old, value));
+              }}
+            />
+          </Row>
+          <Row>
+            <Btn
+              flex
+              icon={showIcons ? Users : undefined}
+              label="Groups"
+              onPress={() => router.navigate("/groups")}
+            />
+            <Btn
+              flex
+              icon={showIcons ? RotateCcw : undefined}
+              quiet
+              label="Reset"
+              danger
+              disabled={!players.length && !rows.length}
+              onPress={() => {
+                if (players.length) setClearing(true);
+                else
+                  confirmAction("Clear entered names?", () => {
+                    setRows([]);
+                    setTextH(0);
+                  }, "Clear names", true);
+              }}
+            />
+            <Btn
+              flex
+              primary
+              icon={showIcons ? ArrowRight : undefined}
+              label="Next"
+              disabled={!list.length}
+              onPress={next}
+            />
+          </Row>
+        </>
+      }
       right={
         <Btn
           label="Help"
@@ -212,8 +262,8 @@ export function Home() {
         )}
         <View
           style={{
-            marginLeft: gutter,
-            minHeight: Math.max(144, textH),
+            marginLeft: name ? gutter : 0,
+            minHeight: Math.max(180, Math.min(height * 0.48, 460), textH),
           }}
         >
           <Field
@@ -229,8 +279,6 @@ export function Home() {
               inset: 0,
               ...typography,
               paddingHorizontal: inset,
-              outlineStyle: "solid",
-              outlineWidth: 0,
               paddingVertical: 16,
               textAlignVertical: "top",
             }}
@@ -279,50 +327,6 @@ export function Home() {
             ))}
           </View>
         </View>
-        <Row>
-          <T flex bold>
-            Remove numbering
-          </T>
-          <Toggle
-            accessibilityLabel="Remove numbering"
-            value={removeNumbering}
-            onValueChange={(value) => {
-              setRemoveNumbering(value);
-              setRows((old) => cleanEntries(old, value));
-            }}
-          />
-        </Row>
-        <Row>
-          <Btn
-            flex
-            icon={showIcons ? Users : undefined}
-            label="Groups"
-            onPress={() => router.navigate("/groups")}
-          />
-          <Btn
-            flex
-            icon={showIcons ? RotateCcw : undefined}
-            label="Reset"
-            danger
-            disabled={!players.length && !rows.length}
-            onPress={() => {
-              if (players.length) setClearing(true);
-              else
-                confirmAction("Clear entered names?", () => {
-                  setRows([]);
-                  setTextH(0);
-                }, "Clear names", true);
-            }}
-          />
-          <Btn
-            flex
-            primary
-            icon={showIcons ? ArrowRight : undefined}
-            label="Next"
-            disabled={!list.length}
-            onPress={next}
-          />
-        </Row>
       </View>
 
       {help && <HomeHelp close={() => setHelp(false)} />}
