@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Tabs } from "expo-router";
 import { House, Users, History, Settings } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
@@ -12,9 +13,11 @@ const tabs = [
 ] as const;
 export default function Layout() {
   return (
-    <Provider>
-      <Nav />
-    </Provider>
+    <KeyboardProvider>
+      <Provider>
+        <Nav />
+      </Provider>
+    </KeyboardProvider>
   );
 }
 function Nav() {

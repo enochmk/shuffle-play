@@ -16,7 +16,7 @@ These are mobile web previews with sample players. Select any image to see it at
 
 ## Run a draw
 
-1. **Enter names on Home.** Paste one name per line or add a saved group. **Remove numbering** strips copied list numbers. The row numbers stay outside the names. Confirm duplicates to keep both players. Tap **Next** to review attendance.
+1. **Enter names on Home.** Paste one name per line or add a saved group. **Remove numbering** strips copied list numbers. The row numbers stay outside the names. On mobile, forms scroll to keep the cursor above the keyboard, including when adding another line to a long roster. Confirm duplicates to keep both players. Tap **Next** to review attendance.
 2. **Set up the roster.** Mark absent players, search or edit names. **Modes** sets the team count and size. With four teams of eight and 33 players, **Bench** leaves one substitute. **Distribute** makes teams of 9, 8, 8 and 8. With Bench, the first available players start and the earliest substitute fills a vacancy.
 3. **Shuffle and review.** Choose **Shuffle starters** when there are substitutes or **Shuffle teams** otherwise. Tap a team to edit its colour, rename it or swap players. The pencil edits the dated draw title. Manual changes can override draw rules.
 4. **Confirm the teams.** Tap **Next**. If there are substitutes, review their assignments, use **Shuffle** or **Undo** if needed, then tap **Accept**. With no substitutes, Next opens the confirmed teams directly.

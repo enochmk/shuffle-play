@@ -11,11 +11,11 @@ import {
   ScrollView,
   Modal,
   Keyboard,
-  KeyboardAvoidingView,
   type SwitchProps,
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { resolveDialog, useDialog } from "./dialogs";
@@ -259,13 +259,13 @@ export function Page({
   left?: React.ReactNode;
 }) {
   let c = useTheme();
+  const [footerHeight, setFooterHeight] = useState(0);
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
       style={{ flex: 1, backgroundColor: c.bg }}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <View
         style={{ flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" }}
       >
         <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
@@ -283,7 +283,8 @@ export function Page({
             {right}
           </Row>
         </View>
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={32 + (footer ? footerHeight : 0)}
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -293,9 +294,10 @@ export function Page({
           }}
         >
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
         {footer && (
-          <View
+          <KeyboardStickyView
+            onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
             style={{
               padding: 14,
               gap: 8,
@@ -305,9 +307,9 @@ export function Page({
             }}
           >
             {footer}
-          </View>
+          </KeyboardStickyView>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -377,6 +379,7 @@ export function Sheet({
   footer,
 }: Child & { title: string; close: () => void; footer?: React.ReactNode }) {
   let c = useTheme();
+  const [footerHeight, setFooterHeight] = useState(0);
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const dialog = useDialog(true);
@@ -387,8 +390,7 @@ export function Sheet({
   };
   return (
     <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={dismiss}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <View
         style={{
           flex: 1,
           backgroundColor: "#04191088",
@@ -423,7 +425,9 @@ export function Sheet({
             </T>
             <Btn label="Close" only icon={X} onPress={dismiss} />
           </Row>
-          <ScrollView
+          <KeyboardAwareScrollView
+            bottomOffset={32 + (footer ? footerHeight : 0)}
+            mode="layout"
             keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
@@ -433,16 +437,17 @@ export function Sheet({
             }}
           >
             {children}
-          </ScrollView>
+          </KeyboardAwareScrollView>
           {footer && (
-            <View
-              style={{ paddingTop: 12, borderTopWidth: 1, borderColor: c.line }}
+            <KeyboardStickyView
+              onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+              style={{ backgroundColor: c.bg, paddingTop: 12, borderTopWidth: 1, borderColor: c.line }}
             >
               {footer}
-            </View>
+            </KeyboardStickyView>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
