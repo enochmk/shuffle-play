@@ -101,13 +101,75 @@ than claiming it passed when it was not run.
   share, reachable in under 30 seconds. Advanced features (rules, balancing,
   fixtures) must not complicate the default draw. Random mode stays default.
 - Four bottom tabs: Home, Groups, History, Settings. System/light/dark
-  themes; use the `ui.tsx` tokens (light `#F6F8F7`/`#FFFFFF`/`#087F56`/
-  `#101816`, dark `#0C1110`/`#161D1B`/`#34D399`/`#F4F7F5`). Support reduced
-  motion, larger text, generous touch targets, and long names/large rosters.
+  themes. Preserve Quick Mode and Bench defaults for new installs. Keep
+  attendance, starters, substitutes and confirmed results distinct.
 - Fixtures: round robin awards 3/1/0, ties broken by goal difference then
   goals scored; knockout requires a decisive score (penalties allowed) and a
   team without an opponent advances. Keep the match timer usable while the
   fixtures screen is open; background alerts depend on OS permission.
+
+## Keeping the UI consistent
+
+Start with the closest live screen and its shared components. Compare with
+`docs/project-overview.md` and `docs/screenshots/` for visual context. Those
+images are web previews and can lag the code. For a local change, keep the
+surrounding hierarchy, spacing, copy and interaction intact.
+
+### Choose a reference (paths relative to src/)
+
+| Task | Follow | Preserve |
+| --- | --- | --- |
+| Standard screen or form | `home.tsx`, `modes.tsx` | `Page` header, grouped controls, prominent next action |
+| Player list or edit | `roster.tsx`, `clearRoster.tsx` | Memoized rows, stable callbacks, named actions, edit or confirmation sheet |
+| Settings | `preferences.tsx`, `app/settings/` | Local `SettingsGroup`, `SettingRow`, `ToggleRow`, `Back` and `usePrefs` patterns |
+| Draw and results | `results.tsx`, `presentation.tsx`, `reveal.tsx`, `substitutes.tsx` | Team colours, kit artwork, reveal, selection and stage-specific actions |
+| Shared image | `teamSheet.tsx`, `export.tsx`, `shareCore.ts` | Export design, pagination and readable names independent of app chrome |
+
+### Layout and controls
+
+- Use `Page` from `src/ui.tsx` for standard screens. Supply `title`, optional
+  `left` (Back) and `right` actions, and `footer` for persistent actions.
+  It owns safe areas, the centred 720-wide column, 16-unit side padding and
+  14-unit content gap. Avoid duplicate headers and extra outer padding.
+- Use `Sheet` with `title` and `close` for focused edits. Both `Page` and
+  `Sheet` measure their sticky footer and handle keyboard scrolling. Keep
+  fields on that scroll surface. Avoid nested vertical scrollers, fixed
+  bottom overlays and manual keyboard offsets. Home's line numbers must
+  scroll with the multiline input.
+- Group related content in `Card` (16 padding, 12 gap, 20 radius, thin border).
+  Use `Row` (8 gap) for aligned controls and `wrap` when space is tight.
+  These values describe the primitives. Inherit them instead of copying them.
+- Use `T` for text (15 by default, `bold` for emphasis). Let `Page` size the
+  title. Use `flex` beside actions and allow meaningful text to wrap. Keep
+  labels short, sentence case and consistent with nearby actions.
+- Use `Btn primary` for the main action, default for secondary actions,
+  `quiet` for low-emphasis controls and `danger` for destructive actions.
+  Use Lucide icons from `lucide-react-native`. Give `only` buttons a meaningful
+  label such as “Edit Ama”. Custom pressables need equivalent role, label,
+  state and press feedback. Match the 44 × 44 minimum button target.
+- Reuse `Field`, `Toggle`, `OptionField` and `Step` for input, switches,
+  choices and numeric adjustments. Use `notice` and `confirmAction` from
+  `src/dialogs.ts` for messages and confirmations.
+
+### Colour, motion and verification
+
+- Read `const c = useTheme()` from `src/ui.tsx`. Use `bg` and `card` for
+  surfaces, `ink` and `muted` for text, `line` for borders, `brand` and `soft`
+  for accents. Define new semantic tokens in both `light` and `night` only
+  when needed. Keep team colours and export palettes scoped to their designs.
+- Pair the `starterBg/Fg/Border` or `benchBg/Fg/Border` tokens with a visible
+  label. Keep status understandable without colour. Reuse `Kit` and `Deal`
+  from `src/kit.tsx`. Respect reduced motion and keep actions reachable
+  when animation is skipped.
+- For UI changes, compare before and after at the same phone width with
+  the same data. Check both themes, larger text, empty and populated states,
+  long names and a large roster where relevant. For shared controls, check
+  another consumer too. Run the smoke flow when available, pointing `SHOTS`
+  at a temporary directory to avoid overwriting reference images.
+- For input changes, verify the last field and footer remain reachable with
+  the keyboard open. Check native Back, dismissal and focus on the affected
+  platform when available. Report which surfaces were actually tested and
+  any remaining device checks.
 
 ## Platform, permissions, release
 
@@ -127,9 +189,11 @@ than claiming it passed when it was not run.
 ## Style
 
 - Match the surrounding file: TypeScript strict, double quotes, semicolons,
-  existing component/hook patterns (`useApp`, `useTheme`, `Kit`, `Btn`,
-  `Card`, `Sheet`, `Choices`, `Step` from `ui.tsx`). Small, focused diffs;
+  existing component/hook patterns. Small, focused diffs;
   don't reformat or refactor unrelated code.
+- Use `useApp()` for shared data and actions. Use functional `patch` updates
+  when deriving changes from current data. Keep transient form and sheet
+  state local. Leave storage scheduling and flushing to the provider.
 - Prefer fixing pure logic in `draw.ts`/`games.ts`/`shareCore.ts` (tested)
   over burying rules in screens.
 
