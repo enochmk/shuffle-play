@@ -14,6 +14,18 @@ Paste a roster, split it into teams and share the line-up. Run fixtures and keep
 
 These are mobile web previews with sample players. Select any image to see it at full size. Check your installed version under **Settings → About**.
 
+## Install on Android
+
+1. [Download ShufflePlay 1.0.4-alpha.2](https://github.com/enochmk/shuffle-play/releases/download/v1.0.4-alpha.2/ShufflePlay-1.0.4-alpha.2.apk) on your phone.
+2. Open the downloaded APK. If Android asks, allow your browser or file manager to install unknown apps, then tap **Install**.
+3. Open ShufflePlay. It works offline after installation.
+
+This testing APK supports 64-bit ARM Android devices. The release does not include an iOS installer.
+
+## Quick start for a match
+
+For 22 players, paste the names on **Home**, one per line. Tap **Next**, check attendance and open **Modes** to set two teams of 11. Shuffle the teams, confirm them and tap **Share teams** to send the line-up to your group chat. Use **Fixtures** to keep scores and time matches.
+
 ## Run a draw
 
 1. **Enter names on Home.** Paste one name per line or add a saved group. **Remove numbering** strips copied list numbers. The row numbers stay outside the names. On mobile, drag to scroll while typing. Forms scroll to keep the cursor above the keyboard, including when adding another line to a long roster. Confirm duplicates to keep both players. Tap **Next** to review attendance.
